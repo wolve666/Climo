@@ -26,15 +26,15 @@ const Meteo = (() => {
     }finally{ clearTimeout(t); }
   }
 
-  const P_ORE = 'temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,uv_index,is_day';
-  const P_ATT = 'temperature_2m,apparent_temperature,relative_humidity_2m,is_day,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m';
+  const P_ORE = 'temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,uv_index,is_day,pressure_msl';
+  const P_ATT = 'temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,is_day,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m';
   const P_GG  = 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset,daylight_duration,uv_index_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant';
   const P_ARIA = 'european_aqi,pm10,pm2_5,alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen';
 
   /* scarica le previsioni di un punto; l'aria solo se serve a qualche scheda accesa */
   async function scarica(lat, lon, conAria){
     const q = `latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&timezone=auto`;
-    const fc = json(`https://api.open-meteo.com/v1/forecast?${q}&current=${P_ATT}&hourly=${P_ORE}&daily=${P_GG}&forecast_days=14&wind_speed_unit=kmh`);
+    const fc = json(`https://api.open-meteo.com/v1/forecast?${q}&current=${P_ATT}&hourly=${P_ORE}&daily=${P_GG}&minutely_15=precipitation&forecast_minutely_15=8&forecast_days=14&wind_speed_unit=kmh`);
     const aq = conAria ? json(`https://air-quality-api.open-meteo.com/v1/air-quality?${q}&current=${P_ARIA}`).catch(() => null) : Promise.resolve(null);
     const [f, a] = await Promise.all([fc, aq]);
     return {t: Date.now(), fc: f, aq: a};

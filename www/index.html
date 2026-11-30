@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <script>
 // versione dell'app: si alza a ogni aggiornamento (la usa anche la compilazione su GitHub)
-var APPV = '0.1.0';
+var APPV = '0.3.0';
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Climo</title>
-<meta name="theme-color" content="#EEF3F8">
+<meta name="theme-color" content="#0F1115">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<div id="cielo" aria-hidden="true"></div>
+<div id="cielo" aria-hidden="true"><canvas id="cielo-cv"></canvas></div>
 
 <!-- schermata principale -->
 <div id="home">
@@ -33,6 +33,8 @@ var APPV = '0.1.0';
   <header class="bar"><button class="ico indietro" aria-label="Indietro"></button><h2>Benvenuta</h2></header>
   <div class="corpo">
     <p class="hint">Scegli come vuoi l'app. Puoi cambiare tutto quando vuoi dalle impostazioni.</p>
+    <h3>Tema</h3>
+    <div class="chips" id="setup-tema"></div>
     <h3>Stile</h3>
     <div class="chips" id="setup-stili"></div>
     <h3>Cosa mostrare</h3>
@@ -53,7 +55,7 @@ var APPV = '0.1.0';
   <div class="corpo">
     <button class="voce" data-apri="s-citta">Città<small>Aggiungi, ordina, posizione attuale</small></button>
     <button class="voce" data-apri="s-schede">Schede<small>Cosa mostrare e in che ordine</small></button>
-    <button class="voce" data-apri="s-stile">Stile<small>Tema, colori, animazioni, caratteri</small></button>
+    <button class="voce" data-apri="s-stile">Stile e unità<small>Tema chiaro, scuro o del telefono, animazioni, °C/°F, vento</small></button>
     <button class="voce" data-apri="s-info">App e aggiornamenti<small id="imp-ver"></small></button>
     <button class="voce" id="b-rifai">Rifai la configurazione iniziale<small>Riparte dalla scelta di stile e schede</small></button>
   </div>
@@ -81,8 +83,14 @@ var APPV = '0.1.0';
 <section class="scr" id="s-stile">
   <header class="bar"><button class="ico indietro" aria-label="Indietro"></button><h2>Stile</h2></header>
   <div class="corpo">
-    <p class="hint">Puoi sceglierne più di uno.</p>
+    <h3>Tema</h3>
+    <div class="chips" id="stile-tema"></div>
+    <h3>Aspetto <small style="font-weight:400">(puoi sceglierne più di uno)</small></h3>
     <div class="chips" id="stile-chips"></div>
+    <h3>Temperatura</h3>
+    <div class="chips" id="stile-ut"></div>
+    <h3>Vento</h3>
+    <div class="chips" id="stile-uv"></div>
   </div>
 </section>
 
@@ -101,7 +109,7 @@ var APPV = '0.1.0';
   <div class="finestra">
     <h2 id="upd-tit">Nuova versione</h2>
     <p class="hint" id="upd-note"></p>
-    <div class="barra" id="upd-barra" hidden><i id="upd-pieno"></i></div>
+    <div class="barra-upd" id="upd-barra" hidden><i id="upd-pieno"></i></div>
     <p class="hint" id="upd-stato"></p>
     <div class="riga">
       <button class="btn" id="upd-dopo">Dopo</button>
@@ -114,6 +122,7 @@ var APPV = '0.1.0';
 
 <script src="js/base.js"></script>
 <script src="js/icone.js"></script>
+<script src="js/cielo.js"></script>
 <script src="js/meteo.js"></script>
 <script src="js/schede.js"></script>
 <script src="js/app.js"></script>

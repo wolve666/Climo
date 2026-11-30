@@ -1,6 +1,10 @@
 package it.educk.climo;
 
 import android.content.Intent;
+import android.content.res.Configuration;
+import android.graphics.Color;
+import android.view.Window;
+import androidx.core.view.WindowInsetsControllerCompat;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
@@ -118,5 +122,32 @@ public class MeteoPlugin extends Plugin {
         } catch (Exception e) {
             call.reject(e.getMessage());
         }
+    }
+
+    /* colore della barra di stato e della barra di navigazione, con icone chiare o scure leggibili */
+    @PluginMethod
+    public void barre(PluginCall call) {
+        final String alto = call.getString("alto", "#0F1115"), basso = call.getString("basso", "#0F1115");
+        final boolean chiaro = Boolean.TRUE.equals(call.getBoolean("chiaro", false));
+        getActivity().runOnUiThread(() -> {
+            try {
+                Window w = getActivity().getWindow();
+                w.setStatusBarColor(Color.parseColor(alto));
+                w.setNavigationBarColor(Color.parseColor(basso));
+                WindowInsetsControllerCompat c = new WindowInsetsControllerCompat(w, w.getDecorView());
+                c.setAppearanceLightStatusBars(chiaro);
+                c.setAppearanceLightNavigationBars(chiaro);
+            } catch (Exception ignored) {}
+            call.resolve();
+        });
+    }
+
+    /* tema del telefono: true se Android è in modalità scura */
+    @PluginMethod
+    public void temaSistema(PluginCall call) {
+        int m = getContext().getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        JSObject r = new JSObject();
+        r.put("scuro", m == Configuration.UI_MODE_NIGHT_YES);
+        call.resolve(r);
     }
 }

@@ -10,6 +10,8 @@ www/index.html        Schermate (versione APPV in cima)
 www/css/app.css       Grafica, temi, sfondi animati
 www/js/base.js        Nome app, repository, memoria, navigazione e tasto indietro
 www/js/icone.js       Icone meteo disegnate (offline)
+www/js/cielo.js       Cielo vivo animato (colori dell'ora reale, nuvole, pioggia, neve, lampi)
+www/fonts/            Carattere Inter (incluso, funziona offline)
 www/js/meteo.js       Motore: Open-Meteo, cache, ricerca città, GPS
 www/js/schede.js      Le schede: una voce per ogni blocco della schermata
 www/js/app.js         Configurazione, home, impostazioni, aggiornamenti
@@ -24,5 +26,7 @@ In `www/js/schede.js` aggiungi una voce a `SCHEDE` (nome, desc, disegna) e il su
 Alza `APPV` in `www/index.html` e carica i file: GitHub Actions compila e pubblica la release `v<APPV>`. L'app la trova da sola, scarica l'APK con la barra di avanzamento e apre l'installatore.
 
 Segreti del repository (*Settings → Secrets and variables → Actions*): `KEYSTORE_B64` e `KEYSTORE_PASS`. La chiave è dedicata a questa app: conservala fuori dal repository.
+
+Temi: Chiaro scandinavo, Scuro cinematografico (cielo animato) o come il telefono. Unità °C/°F e km/h, m/s, mph.
 
 Dati meteo: [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0).

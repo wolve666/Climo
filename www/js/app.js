@@ -1,16 +1,35 @@
 /* ---------- app: configurazione, schermata principale, città, stile, aggiornamenti ---------- */
 'use strict';
-const STILI = [
-  {id: 'scuro', n: 'Tema scuro'}, {id: 'colori', n: 'Colori del tempo'}, {id: 'animato', n: 'Sfondo animato'},
-  {id: 'grande', n: 'Caratteri grandi'}, {id: 'dettagli', n: 'Più dettagli'}
-];
-const CFG_BASE = () => ({stili: ['colori', 'animato'], schede: ORDINE_BASE.map(id => ({id, on: ACCESE_BASE.includes(id)})), gps: false});
+const STILI = [{id: 'animato', n: 'Cielo animato (tema scuro)'}, {id: 'dettagli', n: 'Più dettagli'}, {id: 'grande', n: 'Caratteri grandi'}];
+const TEMI = [{id: 'sistema', n: 'Come il telefono'}, {id: 'chiaro', n: 'Chiaro scandinavo'}, {id: 'scuro', n: 'Scuro cinematografico'}];
+const UNITA_T = [{id: 'C', n: '°C'}, {id: 'F', n: '°F'}];
+const UNITA_V = [{id: 'kmh', n: 'km/h'}, {id: 'ms', n: 'm/s'}, {id: 'mph', n: 'mph'}];
+const CFG_BASE = () => ({v: 3, tema: 'sistema', unita: {t: 'C', v: 'kmh'}, stili: ['animato'],
+  schede: ORDINE_BASE.map(id => ({id, on: ACCESE_BASE.includes(id)})), gps: false});
 
 let cfg = Store.get('cfg', null) || CFG_BASE();
 let citta = Store.get('citta', []);
 let gpsPos = Store.get('gps', null);   // ultima posizione nota {lat, lon, nome}
 let pagCorr = 0;
 
+/* versione 0.2: grafica nuova, accendo le schede nuove una volta sola */
+if(!cfg.v){
+  const prima = cfg.schede.filter(s => s.on).map(s => s.id);
+  cfg.schede = ORDINE_BASE.map(id => ({id, on: ACCESE_BASE.includes(id) || prima.includes(id)}));
+  if(!cfg.stili.includes('colori')) cfg.stili.push('colori');
+  cfg.v = 2; Store.set('cfg', cfg);
+}
+/* versione 0.3: due temi, unità, ore a schedine */
+if(cfg.v < 3){
+  if(!cfg.schede.some(s => s.id === 'oreschede')){
+    const k = cfg.schede.findIndex(s => s.id === 'orario');
+    cfg.schede.splice(k < 0 ? cfg.schede.length : k, 0, {id: 'oreschede', on: true});
+  }
+  cfg.tema = cfg.stili.includes('scuro') ? 'scuro' : 'sistema';
+  cfg.unita = {t: 'C', v: 'kmh'};
+  cfg.stili = cfg.stili.filter(x => STILI.some(s => s.id === x));
+  cfg.v = 3; Store.set('cfg', cfg);
+}
 /* le schede nuove aggiunte in versioni future entrano in fondo, spente */
 ORDINE_BASE.forEach(id => { if(!cfg.schede.some(s => s.id === id)) cfg.schede.push({id, on: false}); });
 cfg.schede = cfg.schede.filter(s => SCHEDE[s.id]);
@@ -22,12 +41,34 @@ const conAria = () => cfg.schede.some(s => s.on && SCHEDE[s.id].aria);
 const pagine = () => (cfg.gps ? [{id: 'gps', gps: true, nome: (gpsPos && gpsPos.nome) || 'Posizione attuale', lat: gpsPos && gpsPos.lat, lon: gpsPos && gpsPos.lon}] : []).concat(citta);
 
 /* ---------- stile ---------- */
+/* tema: chiaro, scuro o come il telefono */
+let sistemaScuro = matchMedia('(prefers-color-scheme: dark)').matches;
+const scuro = () => cfg.tema === 'scuro' || (cfg.tema === 'sistema' && sistemaScuro);
+function leggiTemaSistema(){
+  if(!NAT || !NAT.temaSistema) return;
+  NAT.temaSistema().then(r => { if(r.scuro !== sistemaScuro){ sistemaScuro = r.scuro; applicaStile(); } }).catch(() => {});
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => { sistemaScuro = e.matches; applicaStile(); });
+function barre(){
+  if(!NAT || !NAT.barre) return;
+  const s = scuro();
+  NAT.barre({alto: s ? (Nav.stack.length ? '#0F1115' : Cielo.alto()) : '#F8F9FA', basso: s ? '#0F1115' : '#F8F9FA', chiaro: !s}).catch(() => {});
+}
 function applicaStile(){
-  document.documentElement.dataset.theme = ha('scuro') ? 'dark' : 'light';
+  const s = scuro();
+  document.documentElement.dataset.theme = s ? 'dark' : 'light';
   document.documentElement.classList.toggle('grande', ha('grande'));
-  document.body.classList.toggle('colori', ha('colori'));
-  document.body.classList.toggle('animato', ha('animato'));
-  $('meta[name=theme-color]').content = ha('scuro') ? '#0E151E' : '#EEF3F8';
+  UNITA.t = cfg.unita.t; UNITA.v = cfg.unita.v;
+  Cielo.attivo(s);
+  Cielo.anima(ha('animato'));
+  barre();
+}
+function scelta(box, voci, valore, cambia){
+  box.innerHTML = voci.map(v => `<button class="chip${v.id === valore ? ' on' : ''}" data-id="${v.id}">${esc(v.n)}</button>`).join('');
+  box.onclick = e => {
+    const b = e.target.closest('.chip'); if(!b) return;
+    $$('.chip', box).forEach(x => x.classList.toggle('on', x === b)); cambia(b.dataset.id);
+  };
 }
 function chips(box, voci, scelte, cambia){
   box.innerHTML = voci.map(v => `<button class="chip${scelte.includes(v.id) ? ' on' : ''}" data-id="${v.id}">${esc(v.n)}</button>`).join('');
@@ -41,14 +82,25 @@ function chips(box, voci, scelte, cambia){
 function disegnaPagina(p){
   const el = $(`.pagina[data-id="${p.id}"]`); if(!el) return;
   const d = Meteo.cache(p.id);
-  if(!d || !d.fc){ el.innerHTML = `<p class="vuota">${p.gps && !p.lat ? 'Cerco la tua posizione…' : 'Carico le previsioni…'}</p>`; return; }
+  if(!d || !d.fc){
+    el.innerHTML = guasti[p.id]
+      ? `<div class="errore"><svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.5 10.7 3.7 3.7 0 0 0 7 18z"/><path d="M4 4l16 16"/></svg>
+         <b>Previsioni non disponibili</b><p>${esc(guasti[p.id])}</p><button data-riprova>Riprova</button></div>`
+      : '<div class="griglia"><div class="sagoma largo" style="height:250px"></div><div class="sagoma largo" style="height:80px"></div><div class="sagoma largo" style="height:120px"></div><div class="sagoma" style="height:130px"></div><div class="sagoma" style="height:130px"></div><div class="sagoma largo" style="height:280px"></div></div>';
+    return;
+  }
   const accese = cfg.schede.filter(s => s.on);
   if(!accese.length){ el.innerHTML = '<p class="vuota">Nessuna scheda accesa. Toccando la matita scegli cosa mostrare.</p>'; return; }
-  const ctx = {fc: d.fc, aq: d.aq, i: Meteo.oraAttuale(d.fc), det: ha('dettagli'),
-               agg: new Date(d.t).toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'})};
-  el.innerHTML = accese.map(s => {
-    try{ return SCHEDE[s.id].disegna(ctx); }catch(e){ return ''; }
-  }).join('') + '<p class="fonte">Dati: Open-Meteo.com</p>';
+  const agg = new Date(d.t).toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'});
+  const ctx = {fc: d.fc, aq: d.aq, i: Meteo.oraAttuale(d.fc), det: ha('dettagli'), agg, nome: p.nome, gps: p.gps};
+  const entra = !el.dataset.pronta; el.dataset.pronta = 1;
+  let n = 0;
+  el.innerHTML = '<div class="griglia">' + accese.map(s => {
+    let h = '';
+    try{ h = SCHEDE[s.id].disegna(ctx); }catch(e){ h = ''; }
+    if(h && entra) h = h.replace(/^<div class="/, `<div style="animation-delay:${(n++ * .06).toFixed(2)}s" class="entra `);
+    return h;
+  }).join('') + `<p class="fonte">Dati Open-Meteo.com · aggiornato alle ${agg}</p></div>`;
   if(pagine()[pagCorr] && pagine()[pagCorr].id === p.id) cielo();
 }
 
@@ -66,9 +118,11 @@ function disegnaHome(){
 /* colore e animazione dello sfondo secondo il tempo della città visibile */
 function cielo(){
   const p = pagine()[pagCorr], d = p && Meteo.cache(p.id);
-  const b = document.body;
-  b.className = b.className.replace(/\bm-\w+|\bnotte\b/g, '').trim();
-  if(d && d.fc){ b.classList.add('m-' + wmo(d.fc.current.weather_code)[1]); if(!d.fc.current.is_day) b.classList.add('notte'); }
+  if(!d || !d.fc) return;
+  const fc = d.fc, now = minuti(fc.current.time), a = minuti(fc.daily.sunrise[0]), b = minuti(fc.daily.sunset[0]);
+  const fase = now < a - 40 || now > b + 35 ? 'notte' : now < a + 45 ? 'alba' : now > b - 50 ? 'tramonto' : 'giorno';
+  Cielo.imposta(wmo(fc.current.weather_code)[1], fase);
+  barre();
 }
 
 $('#pagine').addEventListener('scroll', () => {
@@ -88,6 +142,7 @@ $('#punti').addEventListener('click', e => {
 
 /* scarica i dati delle città (solo quelli vecchi, o tutti se forza) */
 let inCorso = false;
+const guasti = {};   // città che non si sono potute scaricare e non hanno dati salvati
 async function aggiorna(forza){
   if(inCorso) return; inCorso = true;
   $('#b-agg').classList.add('gira');
@@ -103,20 +158,28 @@ async function aggiorna(forza){
       else{ const b0 = $('#punti button[data-k="0"]'); if(b0 && b0.lastChild) b0.lastChild.textContent = gpsPos.nome; }
     }catch(e){
       errori.push(e.message === 'permesso' ? 'Posizione non consentita' : 'Posizione non disponibile');
+      if(!gpsPos){ errori_gps(e); }
     }
   }
   await Promise.all(pagine().map(async p => {
     if(p.lat == null) return;
     const vecchi = Meteo.cache(p.id);
     if(!forza && !Meteo.vecchio(vecchi) && (!aria || vecchi.aq)) return;
-    try{ Meteo.salva(p.id, await Meteo.scarica(p.lat, p.lon, aria)); disegnaPagina(p); }
-    catch(e){ errori.push(p.nome); }
+    try{ Meteo.salva(p.id, await Meteo.scarica(p.lat, p.lon, aria)); delete guasti[p.id]; disegnaPagina(p); }
+    catch(e){ errori.push(p.nome); if(!Meteo.cache(p.id)){ guasti[p.id] = 'Controlla la connessione e riprova.'; disegnaPagina(p); } }
   }));
   $('#b-agg').classList.remove('gira');
   inCorso = false;
   if(errori.length) toast('Non aggiornato: ' + errori.join(', ') + '. Riprovo più tardi.');
   else if(forza) toast('Previsioni aggiornate');
 }
+
+function errori_gps(e){
+  guasti.gps = e.message === 'permesso' ? 'Serve il permesso di posizione: puoi darlo dalle impostazioni di Android, oppure spegni la posizione in Città.' : 'Posizione non disponibile: controlla che il GPS sia acceso.';
+  const p = pagine().find(x => x.gps); if(p) disegnaPagina(p);
+}
+$('#pagine').addEventListener('click', e => { if(e.target.closest('[data-riprova]')){ Object.keys(guasti).forEach(k => delete guasti[k]); pagine().forEach(disegnaPagina); aggiorna(true); } });
+setInterval(() => $$('.orologio').forEach(o => { o.textContent = oraLocale(+o.dataset.off); }), 20000);
 
 /* ---------- ricerca città (usata in configurazione e in Città) ---------- */
 function ricerca(input, lista, scegli){
@@ -166,7 +229,8 @@ async function provaGps(){
 /* ---------- configurazione iniziale ---------- */
 let bozza = null;
 function apriSetup(primaVolta){
-  bozza = {stili: cfg.stili.slice(), schede: cfg.schede.map(s => ({...s})), gps: cfg.gps, citta: citta.slice()};
+  bozza = {tema: cfg.tema, stili: cfg.stili.slice(), schede: cfg.schede.map(s => ({...s})), gps: cfg.gps, citta: citta.slice()};
+  scelta($('#setup-tema'), TEMI, bozza.tema, id => { bozza.tema = id; cfg.tema = id; applicaStile(); });
   chips($('#setup-stili'), STILI, bozza.stili, (id, on) => { bozza.stili = on ? bozza.stili.concat(id) : bozza.stili.filter(x => x !== id); });
   chips($('#setup-schede'), ORDINE_BASE.map(id => ({id, n: SCHEDE[id].nome})), bozza.schede.filter(s => s.on).map(s => s.id),
     (id, on) => { bozza.schede.find(s => s.id === id).on = on; });
@@ -184,7 +248,7 @@ ricerca($('#setup-q'), $('#setup-ris'), c => { aggiungi(bozza.citta, c); bozza.d
 $('#setup-ok').onclick = () => {
   if(!bozza.gps && !bozza.citta.length){ $('#setup-err').textContent = 'Aggiungi almeno una città o usa la tua posizione.'; return; }
   if(!bozza.schede.some(s => s.on)){ $('#setup-err').textContent = 'Scegli almeno una cosa da mostrare.'; return; }
-  cfg = {stili: bozza.stili, schede: bozza.schede, gps: bozza.gps};
+  cfg = {...cfg, tema: bozza.tema, stili: bozza.stili, schede: bozza.schede, gps: bozza.gps};
   citta = bozza.citta;
   salvaCfg(); salvaCitta(); Store.set('pronto', true);
   applicaStile();
@@ -230,10 +294,13 @@ Nav.onOpen['s-schede'] = function disegna(){
 };
 Nav.onClose['s-schede'] = () => aggiorna(false);   // se è stata accesa una scheda dell'aria, scarica i dati mancanti
 
-Nav.onOpen['s-stile'] = () => chips($('#stile-chips'), STILI, cfg.stili, (id, on) => {
-  cfg.stili = on ? cfg.stili.concat(id) : cfg.stili.filter(x => x !== id);
-  salvaCfg(); applicaStile(); pagine().forEach(disegnaPagina);
-});
+Nav.onOpen['s-stile'] = () => {
+  const cambia = () => { salvaCfg(); applicaStile(); pagine().forEach(disegnaPagina); };
+  scelta($('#stile-tema'), TEMI, cfg.tema, id => { cfg.tema = id; cambia(); });
+  chips($('#stile-chips'), STILI, cfg.stili, (id, on) => { cfg.stili = on ? cfg.stili.concat(id) : cfg.stili.filter(x => x !== id); cambia(); });
+  scelta($('#stile-ut'), UNITA_T, cfg.unita.t, id => { cfg.unita.t = id; cambia(); });
+  scelta($('#stile-uv'), UNITA_V, cfg.unita.v, id => { cfg.unita.v = id; cambia(); });
+};
 
 $('#b-agg').onclick = () => aggiorna(true);
 $('#b-mod').onclick = () => Nav.open('s-schede');
@@ -304,6 +371,11 @@ $('#b-scarica').onclick = () => {
   if(NAT) NAT.apriLink({url}); else window.open(url, '_blank');
 };
 
+/* il cielo si ferma quando è coperto da una schermata, per non consumare batteria */
+const _apri = Nav.open.bind(Nav);
+Nav.open = id => { _apri(id); Cielo.pausa(); barre(); };
+window.addEventListener('popstate', () => { if(!Nav.stack.length){ Cielo.riprendi(); barre(); } });
+
 /* ---------- tasto indietro del telefono ---------- */
 if(CAP.App) CAP.App.addListener('backButton', () => { if(Nav.stack.length) history.back(); else CAP.App.exitApp(); });
 
@@ -314,12 +386,14 @@ $('#b-agg').innerHTML = ui('aggiorna'); $('#b-mod').innerHTML = ui('modifica'); 
 $$('.indietro').forEach(b => b.innerHTML = ui('indietro'));
 mostraVersione();
 applicaStile();
+leggiTemaSistema();
 if(Store.get('pronto', false)){ disegnaHome(); aggiorna(false); }
 else apriSetup(true);
 setTimeout(() => verifica(false), 2500);
 let ultimoControllo = Date.now();
 document.addEventListener('visibilitychange', () => {
   if(document.visibilityState !== 'visible') return;
+  leggiTemaSistema();
   if(Store.get('pronto', false)) aggiorna(false);
   if(Date.now() - ultimoControllo > 6 * 3600 * 1000){ ultimoControllo = Date.now(); verifica(false); }
 });
