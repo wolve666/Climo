@@ -1,0 +1,13 @@
+{
+  "name": "climo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "App meteo su misura: ora per ora, 14 giorni, allerte, più città.",
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/app": "^6.0.2",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/geolocation": "^6.0.2"
+  }
+}

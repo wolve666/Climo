@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="it" data-theme="light">
+<head>
+<meta charset="utf-8">
+<script>
+// versione dell'app: si alza a ogni aggiornamento (la usa anche la compilazione su GitHub)
+var APPV = '0.1.0';
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Climo</title>
+<meta name="theme-color" content="#EEF3F8">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="cielo" aria-hidden="true"></div>
+
+<!-- schermata principale -->
+<div id="home">
+  <header class="top">
+    <h1><span id="nome-app">Climo</span> <button class="ver" id="ver" aria-label="Verifica aggiornamenti"></button></h1>
+    <div class="azioni">
+      <button class="ico" id="b-agg" aria-label="Aggiorna i dati"></button>
+      <button class="ico" id="b-mod" aria-label="Modifica le schede"></button>
+      <button class="ico" id="b-imp" aria-label="Impostazioni"></button>
+    </div>
+  </header>
+  <nav id="punti" aria-label="Città"></nav>
+  <main id="pagine"></main>
+</div>
+
+<!-- configurazione iniziale -->
+<section class="scr" id="s-setup">
+  <header class="bar"><button class="ico indietro" aria-label="Indietro"></button><h2>Benvenuta</h2></header>
+  <div class="corpo">
+    <p class="hint">Scegli come vuoi l'app. Puoi cambiare tutto quando vuoi dalle impostazioni.</p>
+    <h3>Stile</h3>
+    <div class="chips" id="setup-stili"></div>
+    <h3>Cosa mostrare</h3>
+    <div class="chips" id="setup-schede"></div>
+    <h3>Città</h3>
+    <button class="btn" id="setup-gps"></button>
+    <div class="cerca"><input id="setup-q" type="search" placeholder="Cerca una città" autocomplete="off"></div>
+    <ul class="lista" id="setup-ris"></ul>
+    <ul class="lista" id="setup-citta"></ul>
+    <p class="err" id="setup-err"></p>
+    <button class="btn primario largo" id="setup-ok">Inizia</button>
+  </div>
+</section>
+
+<!-- impostazioni -->
+<section class="scr" id="s-imp">
+  <header class="bar"><button class="ico indietro" aria-label="Indietro"></button><h2>Impostazioni</h2></header>
+  <div class="corpo">
+    <button class="voce" data-apri="s-citta">Città<small>Aggiungi, ordina, posizione attuale</small></button>
+    <button class="voce" data-apri="s-schede">Schede<small>Cosa mostrare e in che ordine</small></button>
+    <button class="voce" data-apri="s-stile">Stile<small>Tema, colori, animazioni, caratteri</small></button>
+    <button class="voce" data-apri="s-info">App e aggiornamenti<small id="imp-ver"></small></button>
+    <button class="voce" id="b-rifai">Rifai la configurazione iniziale<small>Riparte dalla scelta di stile e schede</small></button>
+  </div>
+</section>
+
+<section class="scr" id="s-citta">
+  <header class="bar"><button class="ico indietro" aria-label="Indietro"></button><h2>Città</h2></header>
+  <div class="corpo">
+    <label class="sw"><span>Usa la mia posizione<small>Una scheda che segue dove ti trovi</small></span><input type="checkbox" id="gps-on"></label>
+    <div class="cerca"><input id="citta-q" type="search" placeholder="Aggiungi una città" autocomplete="off"></div>
+    <ul class="lista" id="citta-ris"></ul>
+    <h3>Le tue città</h3>
+    <ul class="lista" id="citta-lista"></ul>
+  </div>
+</section>
+
+<section class="scr" id="s-schede">
+  <header class="bar"><button class="ico indietro" aria-label="Indietro"></button><h2>Schede</h2></header>
+  <div class="corpo">
+    <p class="hint">Accendi le schede che vuoi vedere e spostale con le frecce.</p>
+    <ul class="lista" id="schede-lista"></ul>
+  </div>
+</section>
+
+<section class="scr" id="s-stile">
+  <header class="bar"><button class="ico indietro" aria-label="Indietro"></button><h2>Stile</h2></header>
+  <div class="corpo">
+    <p class="hint">Puoi sceglierne più di uno.</p>
+    <div class="chips" id="stile-chips"></div>
+  </div>
+</section>
+
+<section class="scr" id="s-info">
+  <header class="bar"><button class="ico indietro" aria-label="Indietro"></button><h2>App e aggiornamenti</h2></header>
+  <div class="corpo">
+    <p class="hint">Versione installata: <b id="info-ver"></b></p>
+    <button class="btn primario largo" id="b-verifica">Verifica aggiornamenti</button>
+    <button class="btn largo" id="b-scarica">Scarica l'app (link da condividere)</button>
+    <p class="hint piccolo">Dati meteo: Open-Meteo.com (CC BY 4.0). Nessun account, nessun tracciamento: città e impostazioni restano sul telefono.</p>
+  </div>
+</section>
+
+<!-- finestra aggiornamento -->
+<section class="scr modale" id="s-upd">
+  <div class="finestra">
+    <h2 id="upd-tit">Nuova versione</h2>
+    <p class="hint" id="upd-note"></p>
+    <div class="barra" id="upd-barra" hidden><i id="upd-pieno"></i></div>
+    <p class="hint" id="upd-stato"></p>
+    <div class="riga">
+      <button class="btn" id="upd-dopo">Dopo</button>
+      <button class="btn primario" id="upd-vai">Aggiorna</button>
+    </div>
+  </div>
+</section>
+
+<div id="toast" role="status"></div>
+
+<script src="js/base.js"></script>
+<script src="js/icone.js"></script>
+<script src="js/meteo.js"></script>
+<script src="js/schede.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

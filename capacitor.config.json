@@ -1,0 +1,7 @@
+{
+  "appId": "it.educk.climo",
+  "appName": "Climo",
+  "webDir": "www",
+  "android": { "allowMixedContent": false },
+  "plugins": { "CapacitorHttp": { "enabled": false } }
+}
