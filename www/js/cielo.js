@@ -27,10 +27,10 @@ const Cielo = (() => {
 
   /* nuvola sfumata disegnata una volta sola su un foglio a parte */
   function foglioNuvola(seme, rgb){
-    const s = document.createElement('canvas'), w = 320, h = 160; s.width = w; s.height = h;
+    const s = document.createElement('canvas'), w = 480, h = 260; s.width = w; s.height = h;   // margine largo: la sfumatura non viene tagliata
     const x = s.getContext('2d'); x.filter = 'blur(14px)'; x.fillStyle = `rgb(${rgb})`; x.beginPath();
     for(let j = 0; j < 7; j++){
-      const dx = 70 + j * 30, dy = 92 + Math.sin(j * 1.7 + seme) * 14, r = 30 + ((j * 37 + seme * 11) % 20);
+      const dx = 160 + j * 30, dy = 142 + Math.sin(j * 1.7 + seme) * 14, r = 30 + ((j * 37 + seme * 11) % 20);
       x.moveTo(dx + r, dy); x.arc(dx, dy, r, 0, 7);
     }
     x.fill(); return s;
@@ -95,7 +95,7 @@ const Cielo = (() => {
     nuvole.forEach(n => {
       if(vivo) n.x += n.v; if(n.x > W + 40) n.x = -320 * n.s;
       c.globalAlpha = n.a * (tipo === 'nebbia' ? .6 : 1);
-      c.drawImage(sprite[tinta + n.f], n.x, n.y, 320 * n.s, 160 * n.s);
+      c.drawImage(sprite[tinta + n.f], n.x - 60 * n.s, n.y - 30 * n.s, 360 * n.s, 195 * n.s);
     });
     c.globalAlpha = 1;
     if(tipo === 'nebbia'){
