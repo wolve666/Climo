@@ -27,6 +27,9 @@ Alza `APPV` in `www/index.html` e carica i file: GitHub Actions compila e pubbli
 
 Segreti del repository (*Settings → Secrets and variables → Actions*): `KEYSTORE_B64` e `KEYSTORE_PASS`. La chiave è dedicata a questa app: conservala fuori dal repository.
 
+Previsioni: modello italiano ICON-2I (ItaliaMeteo-ARPAE, 2 km) per i primi 3 giorni, poi Open-Meteo automatico.
+Schede spostabili tenendo premuto; settimana in colonne o in lista con le ore.
+
 Temi: Chiaro scandinavo, Scuro cinematografico (cielo animato) o come il telefono. Unità °C/°F e km/h, m/s, mph.
 
 Dati meteo: [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0).

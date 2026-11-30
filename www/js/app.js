@@ -1,10 +1,12 @@
 /* ---------- app: configurazione, schermata principale, città, stile, aggiornamenti ---------- */
 'use strict';
+const SETTIMANA = [{id: 'colonne', n: 'In colonne'}, {id: 'lista', n: 'In lista, con le ore'}];
+const FONTI = [{id: 'italia', n: 'Modello italiano ICON-2I'}, {id: 'auto', n: 'Automatica'}];
 const STILI = [{id: 'animato', n: 'Cielo animato (tema scuro)'}, {id: 'dettagli', n: 'Più dettagli'}, {id: 'grande', n: 'Caratteri grandi'}];
 const TEMI = [{id: 'sistema', n: 'Come il telefono'}, {id: 'chiaro', n: 'Chiaro scandinavo'}, {id: 'scuro', n: 'Scuro cinematografico'}];
 const UNITA_T = [{id: 'C', n: '°C'}, {id: 'F', n: '°F'}];
 const UNITA_V = [{id: 'kmh', n: 'km/h'}, {id: 'ms', n: 'm/s'}, {id: 'mph', n: 'mph'}];
-const CFG_BASE = () => ({v: 4, tema: 'sistema', unita: {t: 'C', v: 'kmh'}, stili: ['animato'],
+const CFG_BASE = () => ({v: 5, modello: 'italia', lista: false, tema: 'sistema', unita: {t: 'C', v: 'kmh'}, stili: ['animato'],
   schede: ORDINE_BASE.map(id => ({id, on: ACCESE_BASE.includes(id)})), gps: false});
 
 let cfg = Store.get('cfg', null) || CFG_BASE();
@@ -37,6 +39,8 @@ if(cfg.v < 4){
   ['orario', 'umidita', 'pressione'].forEach(id => { const x = cfg.schede.find(s => s.id === id); if(x) x.on = false; });
   cfg.v = 4; Store.set('cfg', cfg);
 }
+/* versione 0.5: modello italiano e lista della settimana */
+if(cfg.v < 5){ cfg.modello = 'italia'; cfg.lista = false; cfg.v = 5; Store.set('cfg', cfg); Object.keys(localStorage).filter(k => k.startsWith('meteo-dati-')).forEach(k => localStorage.removeItem(k)); }
 /* le schede nuove aggiunte in versioni future entrano in fondo, spente */
 ORDINE_BASE.forEach(id => { if(!cfg.schede.some(s => s.id === id)) cfg.schede.push({id, on: false}); });
 cfg.schede = cfg.schede.filter(s => SCHEDE[s.id]);
@@ -107,15 +111,16 @@ function disegnaCorpo(p, el){
   const accese = cfg.schede.filter(s => s.on);
   if(!accese.length) return '<p class="vuota">Nessuna scheda accesa: scegline qualcuna in Impostazioni → Schede.</p>';
   const agg = new Date(d.t).toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'});
-  const ctx = {fc: d.fc, aq: d.aq, i: Meteo.oraAttuale(d.fc), det: ha('dettagli'), agg, nome: p.nome, gps: p.gps};
+  const ctx = {fc: d.fc, aq: d.aq, i: Meteo.oraAttuale(d.fc), det: ha('dettagli'), agg, nome: p.nome, gps: p.gps, lista: cfg.lista};
   const entra = !el.dataset.pronta; el.dataset.pronta = 1;   // animazione d'ingresso solo la prima volta
   let n = 0;
   return '<div class="griglia">' + accese.map(s => {
     let h = '';
     try{ h = SCHEDE[s.id].disegna(ctx); }catch(e){ h = ''; }
-    if(h && entra) h = h.replace(/^<div class="/, `<div style="animation-delay:${(n++ * .06).toFixed(2)}s" class="entra `);
-    return h;
-  }).join('') + `<p class="fonte">${ui('scintilla')}Dati aggiornati alle ${agg} · Open-Meteo<br>${verHtml()}</p></div>`;
+    if(!h) return '';
+    const largo = /^<div class="[^"]*\blargo\b/.test(h);
+    return `<div class="mod${largo ? ' largo' : ''}${entra ? ' entra' : ''}" data-scheda="${s.id}"${entra ? ` style="animation-delay:${(n++ * .06).toFixed(2)}s"` : ''}>${h}</div>`;
+  }).join('') + `<p class="fonte">${ui('scintilla')}Dati aggiornati alle ${agg} · ${esc(d.fc.fonte || 'Open-Meteo')}<br>${verHtml()}</p></div>`;
 }
 
 function disegnaHome(){
@@ -178,7 +183,7 @@ async function aggiorna(forza){
     if(p.lat == null) return;
     const vecchi = Meteo.cache(p.id);
     if(!forza && !Meteo.vecchio(vecchi) && (!aria || vecchi.aq)) return;
-    try{ Meteo.salva(p.id, await Meteo.scarica(p.lat, p.lon, aria)); delete guasti[p.id]; disegnaPagina(p); }
+    try{ Meteo.salva(p.id, await Meteo.scarica(p.lat, p.lon, aria, cfg.modello)); delete guasti[p.id]; disegnaPagina(p); }
     catch(e){ errori.push(p.nome); if(!Meteo.cache(p.id)){ guasti[p.id] = 'Controlla la connessione e riprova.'; disegnaPagina(p); } }
   }));
   document.body.classList.remove('carica');
@@ -311,12 +316,17 @@ Nav.onOpen['s-stile'] = () => {
   const cambia = () => { salvaCfg(); applicaStile(); pagine().forEach(disegnaPagina); };
   scelta($('#stile-tema'), TEMI, cfg.tema, id => { cfg.tema = id; cambia(); });
   chips($('#stile-chips'), STILI, cfg.stili, (id, on) => { cfg.stili = on ? cfg.stili.concat(id) : cfg.stili.filter(x => x !== id); cambia(); });
+  scelta($('#stile-sett'), SETTIMANA, cfg.lista ? 'lista' : 'colonne', id => { cfg.lista = id === 'lista'; cambia(); });
+  scelta($('#stile-fonte'), FONTI, cfg.modello, id => { cfg.modello = id; salvaCfg(); aggiorna(true); });
   scelta($('#stile-ut'), UNITA_T, cfg.unita.t, id => { cfg.unita.t = id; cambia(); });
   scelta($('#stile-uv'), UNITA_V, cfg.unita.v, id => { cfg.unita.v = id; cambia(); });
 };
 
 /* pulsanti della schermata principale e barra in basso */
 $('#home').addEventListener('click', e => {
+  if(Trascina.appena()) return;
+  const g = e.target.closest('[data-giorno]');
+  if(g){ apriGiorno(g); return; }
   const b = e.target.closest('[data-azione]'); if(!b) return;
   const pag = $$('.pagina')[pagCorr];
   switch(b.dataset.azione){
@@ -330,6 +340,62 @@ $('#home').addEventListener('click', e => {
   if(b.closest('#tabbar') && ['oggi', 'settimana'].includes(b.dataset.azione)) $$('#tabbar button').forEach(x => x.classList.toggle('on', x === b));
 });
 $('#b-aggiorna').onclick = () => { Nav.back(); aggiorna(true); };
+
+/* ---------- lista della settimana: tocca un giorno per vedere le ore ---------- */
+function apriGiorno(riga){
+  const pag = riga.closest('.pagina'), d = Meteo.cache(pag.dataset.id), k = +riga.dataset.giorno;
+  const box = $(`[data-dett="${k}"]`, pag); if(!d || !box) return;
+  const apri = !riga.classList.contains('aperto');
+  if(apri && !box.innerHTML) box.innerHTML = dettaglioGiorno(d.fc, k);
+  riga.classList.toggle('aperto', apri); box.classList.toggle('aperto', apri);
+}
+
+/* ---------- tieni premuto una scheda per spostarla ---------- */
+const Trascina = (() => {
+  const zona = $('#pagine');
+  let timer = 0, mod = null, x0 = 0, y0 = 0, attivo = false, fine = 0, scorri = 0;
+  const pulisci = () => { clearTimeout(timer); timer = 0; };
+  zona.addEventListener('touchstart', e => {
+    const m = e.target.closest('.mod'); if(!m || e.touches.length > 1) return;
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; mod = m;
+    timer = setTimeout(() => {
+      attivo = true; mod.classList.add('sollevata'); document.body.classList.add('sposto');
+      if(navigator.vibrate) navigator.vibrate(25);
+      toast('Trascina per spostare la scheda');
+    }, 450);
+  }, {passive: true});
+  zona.addEventListener('touchmove', e => {
+    const t = e.touches[0];
+    if(!attivo){ if(timer && Math.hypot(t.clientX - x0, t.clientY - y0) > 8) pulisci(); return; }
+    e.preventDefault();
+    const pag = mod.closest('.pagina'), r = pag.getBoundingClientRect();
+    scorri = t.clientY < r.top + 70 ? -8 : t.clientY > r.bottom - 110 ? 8 : 0;
+    if(scorri) pag.scrollTop += scorri;
+    mod.style.visibility = 'hidden';
+    const sotto = document.elementFromPoint(t.clientX, t.clientY);
+    mod.style.visibility = '';
+    const altra = sotto && sotto.closest('.mod');
+    if(!altra || altra === mod || altra.parentNode !== mod.parentNode) return;
+    const b = altra.getBoundingClientRect();
+    const dopo = t.clientY > b.top + b.height / 2;
+    altra.parentNode.insertBefore(mod, dopo ? altra.nextSibling : altra);
+  }, {passive: false});
+  const stop = () => {
+    pulisci();
+    if(!attivo) return;
+    attivo = false; fine = Date.now();
+    mod.classList.remove('sollevata'); document.body.classList.remove('sposto');
+    const nuovo = $$('.mod', mod.parentNode).map(m => m.dataset.scheda), vecchie = cfg.schede;
+    let k = 0;
+    cfg.schede = vecchie.map(s => { if(!nuovo.includes(s.id)) return s; const id = nuovo[k++]; return vecchie.find(x => x.id === id); });
+    salvaCfg();
+    pagine().forEach(p => { if(p.id !== mod.closest('.pagina').dataset.id) disegnaPagina(p); });
+  };
+  zona.addEventListener('touchend', stop);
+  zona.addEventListener('touchcancel', stop);
+  zona.addEventListener('contextmenu', e => { if(e.target.closest('.mod')) e.preventDefault(); });
+  return {appena: () => Date.now() - fine < 400};
+})();
 
 /* ---------- versione e aggiornamenti ---------- */
 const UPD = {v: null, apk: null, note: ''};

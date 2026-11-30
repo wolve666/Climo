@@ -32,12 +32,32 @@ const Meteo = (() => {
   const P_ARIA = 'european_aqi,pm10,pm2_5,alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen';
 
   /* scarica le previsioni di un punto; l'aria solo se serve a qualche scheda accesa */
-  async function scarica(lat, lon, conAria){
+  /* modello italiano ICON-2I (ItaliaMeteo-ARPAE, griglia di 2 km, 3 giorni): sostituisce i valori
+     dei primi giorni dove disponibili; il resto resta dalla scelta automatica di Open-Meteo */
+  function unisci(base, it){
+    if(!it) return base;
+    if(it.current) Object.keys(it.current).forEach(k => { if(k !== 'time' && k !== 'interval' && it.current[k] != null) base.current[k] = it.current[k]; });
+    ['hourly', 'daily'].forEach(sez => {
+      const b = base[sez], x = it[sez]; if(!b || !x) return;
+      const pos = {}; b.time.forEach((t, k) => { pos[t] = k; });
+      Object.keys(x).forEach(v => {
+        if(v === 'time' || !b[v]) return;
+        x[v].forEach((val, k) => { const j = pos[x.time[k]]; if(val != null && j != null) b[v][j] = val; });
+      });
+    });
+    base.fonte = 'ItaliaMeteo ICON-2I e Open-Meteo';
+    return base;
+  }
+
+  async function scarica(lat, lon, conAria, modello){
     const q = `latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&timezone=auto`;
     const fc = json(`https://api.open-meteo.com/v1/forecast?${q}&current=${P_ATT}&hourly=${P_ORE}&daily=${P_GG}&minutely_15=precipitation&forecast_minutely_15=8&forecast_days=14&wind_speed_unit=kmh`);
+    const it = modello === 'italia'
+      ? json(`https://api.open-meteo.com/v1/forecast?${q}&models=italia_meteo_arpae_icon_2i&current=${P_ATT}&hourly=${P_ORE}&daily=${P_GG}&forecast_days=3&wind_speed_unit=kmh`).catch(() => null)
+      : Promise.resolve(null);
     const aq = conAria ? json(`https://air-quality-api.open-meteo.com/v1/air-quality?${q}&current=${P_ARIA}`).catch(() => null) : Promise.resolve(null);
-    const [f, a] = await Promise.all([fc, aq]);
-    return {t: Date.now(), fc: f, aq: a};
+    const [f, i, a] = await Promise.all([fc, it, aq]);
+    return {t: Date.now(), fc: unisci(f, i), aq: a};
   }
 
   function cache(id){ return Store.get('dati-' + id, null); }
