@@ -302,3 +302,19 @@ body.sposto .mod:not(.sollevata){opacity:.75}
 .driga .ic{width:22px;height:22px}
 .driga b{font-weight:500}
 .driga .dv{color:var(--fg2);font-size:.75rem;white-space:nowrap}
+
+/* ================= 0.6: consenso tra modelli ================= */
+.aff{display:inline-block;font-size:.62rem;font-weight:500;padding:.05rem .4rem;border-radius:99px;vertical-align:1px;font-style:normal}
+.aff3{background:rgba(63,191,127,.18);color:#2E9E68}.aff2{background:rgba(233,174,58,.2);color:#B7821F}.aff1{background:rgba(229,103,94,.18);color:#C7493F}
+[data-theme=dark] .aff3{color:#7FE0A8}[data-theme=dark] .aff2{color:#FFD27A}[data-theme=dark] .aff1{color:#FF9A92}
+.gcol .aff{margin-top:.1rem}
+.voto+.voto{margin-top:1rem;padding-top:.9rem;border-top:.5px solid var(--line)}
+.voto-t{display:flex;justify-content:space-between;align-items:center;font-size:.95rem}
+.voto-t b{font-weight:500}
+.barra-acc{height:5px;border-radius:3px;background:var(--traccia);margin:.5rem 0 .3rem;overflow:hidden}
+.barra-acc i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#7CB9F2,#3fbf7f)}
+.mriga{display:grid;grid-template-columns:minmax(0,1fr) 26px 5.2rem;align-items:center;gap:.5rem;padding:.35rem 0;font-size:.82rem}
+.mriga+.mriga{border-top:.5px solid var(--line)}
+.mriga .ic{width:24px;height:24px}
+.mriga .mt{text-align:right;color:var(--fg2);white-space:nowrap}
+.ia{font-style:normal;font-size:.58rem;padding:.05rem .35rem;border-radius:4px;background:var(--acc-bg);color:var(--acc-fg);vertical-align:1px}

@@ -56,8 +56,11 @@ const Meteo = (() => {
       ? json(`https://api.open-meteo.com/v1/forecast?${q}&models=italia_meteo_arpae_icon_2i&current=${P_ATT}&hourly=${P_ORE}&daily=${P_GG}&forecast_days=3&wind_speed_unit=kmh`).catch(() => null)
       : Promise.resolve(null);
     const aq = conAria ? json(`https://air-quality-api.open-meteo.com/v1/air-quality?${q}&current=${P_ARIA}`).catch(() => null) : Promise.resolve(null);
-    const [f, i, a] = await Promise.all([fc, it, aq]);
-    return {t: Date.now(), fc: unisci(f, i), aq: a};
+    const cons = modello === 'consenso';
+    const mm = cons ? json(Consenso.url(q), 25000).catch(() => null) : Promise.resolve(null);
+    const sc = cons ? json(Consenso.urlScenari(q), 25000).catch(() => null) : Promise.resolve(null);
+    const [f, i, a, m, e] = await Promise.all([fc, it, aq, mm, sc]);
+    return {t: Date.now(), fc: cons ? Consenso.applica(f, m, e) : unisci(f, i), aq: a};
   }
 
   function cache(id){ return Store.get('dati-' + id, null); }

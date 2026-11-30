@@ -1,12 +1,12 @@
 /* ---------- app: configurazione, schermata principale, città, stile, aggiornamenti ---------- */
 'use strict';
 const SETTIMANA = [{id: 'colonne', n: 'In colonne'}, {id: 'lista', n: 'In lista, con le ore'}];
-const FONTI = [{id: 'italia', n: 'Modello italiano ICON-2I'}, {id: 'auto', n: 'Automatica'}];
+const FONTI = [{id: 'consenso', n: 'Consenso di 7 modelli'}, {id: 'italia', n: 'Modello italiano ICON-2I'}, {id: 'auto', n: 'Automatica'}];
 const STILI = [{id: 'animato', n: 'Cielo animato (tema scuro)'}, {id: 'dettagli', n: 'Più dettagli'}, {id: 'grande', n: 'Caratteri grandi'}];
 const TEMI = [{id: 'sistema', n: 'Come il telefono'}, {id: 'chiaro', n: 'Chiaro scandinavo'}, {id: 'scuro', n: 'Scuro cinematografico'}];
 const UNITA_T = [{id: 'C', n: '°C'}, {id: 'F', n: '°F'}];
 const UNITA_V = [{id: 'kmh', n: 'km/h'}, {id: 'ms', n: 'm/s'}, {id: 'mph', n: 'mph'}];
-const CFG_BASE = () => ({v: 5, modello: 'italia', lista: false, tema: 'sistema', unita: {t: 'C', v: 'kmh'}, stili: ['animato'],
+const CFG_BASE = () => ({v: 6, modello: 'consenso', lista: false, tema: 'sistema', unita: {t: 'C', v: 'kmh'}, stili: ['animato'],
   schede: ORDINE_BASE.map(id => ({id, on: ACCESE_BASE.includes(id)})), gps: false});
 
 let cfg = Store.get('cfg', null) || CFG_BASE();
@@ -41,6 +41,13 @@ if(cfg.v < 4){
 }
 /* versione 0.5: modello italiano e lista della settimana */
 if(cfg.v < 5){ cfg.modello = 'italia'; cfg.lista = false; cfg.v = 5; Store.set('cfg', cfg); Object.keys(localStorage).filter(k => k.startsWith('meteo-dati-')).forEach(k => localStorage.removeItem(k)); }
+/* versione 0.6: consenso tra modelli e scheda "Voto dei modelli" */
+if(cfg.v < 6){
+  cfg.modello = 'consenso';
+  if(!cfg.schede.some(s => s.id === 'modelli')){ const k = cfg.schede.findIndex(s => s.id === 'giorni'); cfg.schede.splice(k + 1, 0, {id: 'modelli', on: true}); }
+  cfg.v = 6; Store.set('cfg', cfg);
+  Object.keys(localStorage).filter(k => k.startsWith('meteo-dati-')).forEach(k => localStorage.removeItem(k));
+}
 /* le schede nuove aggiunte in versioni future entrano in fondo, spente */
 ORDINE_BASE.forEach(id => { if(!cfg.schede.some(s => s.id === id)) cfg.schede.push({id, on: false}); });
 cfg.schede = cfg.schede.filter(s => SCHEDE[s.id]);

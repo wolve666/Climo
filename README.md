@@ -27,7 +27,7 @@ Alza `APPV` in `www/index.html` e carica i file: GitHub Actions compila e pubbli
 
 Segreti del repository (*Settings → Secrets and variables → Actions*): `KEYSTORE_B64` e `KEYSTORE_PASS`. La chiave è dedicata a questa app: conservala fuori dal repository.
 
-Previsioni: modello italiano ICON-2I (ItaliaMeteo-ARPAE, 2 km) per i primi 3 giorni, poi Open-Meteo automatico.
+Previsioni: consenso di 7 modelli (ItaliaMeteo ICON-2I, ECMWF IFS, ECMWF AIFS a intelligenza artificiale, DWD ICON, Météo-France, UK Met Office, NOAA GFS) con mediana e voto pesati; probabilità di pioggia da 115 scenari (ECMWF ENS e Google WeatherNext 2); allerte sul caso peggiore.
 Schede spostabili tenendo premuto; settimana in colonne o in lista con le ore.
 
 Temi: Chiaro scandinavo, Scuro cinematografico (cielo animato) o come il telefono. Unità °C/°F e km/h, m/s, mph.
