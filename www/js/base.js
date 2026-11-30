@@ -62,6 +62,12 @@ const UI = {
   piu: '<path d="M12 5v14M5 12h14"/>',
   gps: '<path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5"/>',
   avviso: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/>',
+  pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  meteo: '<circle cx="15.5" cy="7.5" r="2.8"/><path d="M15.5 2v1.2M20.9 7.5h1.2M19.4 3.6l-.8.8"/><path d="M6.5 20h9a3.5 3.5 0 0 0 .4-6.98 5 5 0 0 0-9.6 1.18A2.9 2.9 0 0 0 6.5 20z"/>',
+  puntini: '<circle cx="5" cy="12" r=".8"/><circle cx="12" cy="12" r=".8"/><circle cx="19" cy="12" r=".8"/>',
+  cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  scintilla: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/>',
   ok: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>'
 };
 const ui = n => '<svg viewBox="0 0 24 24" aria-hidden="true">' + UI[n] + '</svg>';

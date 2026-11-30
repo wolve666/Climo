@@ -4,7 +4,7 @@ const STILI = [{id: 'animato', n: 'Cielo animato (tema scuro)'}, {id: 'dettagli'
 const TEMI = [{id: 'sistema', n: 'Come il telefono'}, {id: 'chiaro', n: 'Chiaro scandinavo'}, {id: 'scuro', n: 'Scuro cinematografico'}];
 const UNITA_T = [{id: 'C', n: '°C'}, {id: 'F', n: '°F'}];
 const UNITA_V = [{id: 'kmh', n: 'km/h'}, {id: 'ms', n: 'm/s'}, {id: 'mph', n: 'mph'}];
-const CFG_BASE = () => ({v: 3, tema: 'sistema', unita: {t: 'C', v: 'kmh'}, stili: ['animato'],
+const CFG_BASE = () => ({v: 4, tema: 'sistema', unita: {t: 'C', v: 'kmh'}, stili: ['animato'],
   schede: ORDINE_BASE.map(id => ({id, on: ACCESE_BASE.includes(id)})), gps: false});
 
 let cfg = Store.get('cfg', null) || CFG_BASE();
@@ -29,6 +29,13 @@ if(cfg.v < 3){
   cfg.unita = {t: 'C', v: 'kmh'};
   cfg.stili = cfg.stili.filter(x => STILI.some(s => s.id === x));
   cfg.v = 3; Store.set('cfg', cfg);
+}
+/* versione 0.4: valori rapidi e Domani accanto alle schede che li completano */
+if(cfg.v < 4){
+  const metti = (id, dopo) => { if(cfg.schede.some(s => s.id === id)) return; const k = cfg.schede.findIndex(s => s.id === dopo); cfg.schede.splice(k + 1, 0, {id, on: true}); };
+  metti('rapidi', 'attuale'); metti('domani', 'oreschede');
+  ['orario', 'umidita', 'pressione'].forEach(id => { const x = cfg.schede.find(s => s.id === id); if(x) x.on = false; });
+  cfg.v = 4; Store.set('cfg', cfg);
 }
 /* le schede nuove aggiunte in versioni future entrano in fondo, spente */
 ORDINE_BASE.forEach(id => { if(!cfg.schede.some(s => s.id === id)) cfg.schede.push({id, on: false}); });
@@ -79,34 +86,41 @@ function chips(box, voci, scelte, cambia){
 }
 
 /* ---------- schermata principale ---------- */
+const testata = p => `<div class="testata"><button class="tb" data-azione="imp" aria-label="Impostazioni">${ui('menu')}</button>
+  <button class="pill" data-azione="citta">${ui('pin')}<span>${esc(p.nome)}</span>${ui('giu')}</button>
+  <button class="tb" data-azione="agg" aria-label="Aggiorna">${ui('aggiorna')}</button></div>`;
+const verHtml = () => `<button class="ver${UPD.v ? ' nuova' : ''}" data-azione="ver">${NOME_APP} v${APP_VERSION}${UPD.v ? ' · aggiorna' : ''}</button>`;
 function disegnaPagina(p){
   const el = $(`.pagina[data-id="${p.id}"]`); if(!el) return;
+  const corpo = disegnaCorpo(p, el);
+  el.innerHTML = testata(p) + corpo;
+  if(pagine()[pagCorr] && pagine()[pagCorr].id === p.id) cielo();
+}
+function disegnaCorpo(p, el){
   const d = Meteo.cache(p.id);
   if(!d || !d.fc){
-    el.innerHTML = guasti[p.id]
+    return guasti[p.id]
       ? `<div class="errore"><svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.5 10.7 3.7 3.7 0 0 0 7 18z"/><path d="M4 4l16 16"/></svg>
          <b>Previsioni non disponibili</b><p>${esc(guasti[p.id])}</p><button data-riprova>Riprova</button></div>`
-      : '<div class="griglia"><div class="sagoma largo" style="height:250px"></div><div class="sagoma largo" style="height:80px"></div><div class="sagoma largo" style="height:120px"></div><div class="sagoma" style="height:130px"></div><div class="sagoma" style="height:130px"></div><div class="sagoma largo" style="height:280px"></div></div>';
-    return;
+      : '<div class="griglia"><div class="sagoma largo" style="height:230px"></div><div class="sagoma largo" style="height:84px"></div><div class="sagoma largo" style="height:150px"></div><div class="sagoma" style="height:130px"></div><div class="sagoma" style="height:130px"></div><div class="sagoma largo" style="height:200px"></div></div>';
   }
   const accese = cfg.schede.filter(s => s.on);
-  if(!accese.length){ el.innerHTML = '<p class="vuota">Nessuna scheda accesa. Toccando la matita scegli cosa mostrare.</p>'; return; }
+  if(!accese.length) return '<p class="vuota">Nessuna scheda accesa: scegline qualcuna in Impostazioni → Schede.</p>';
   const agg = new Date(d.t).toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'});
   const ctx = {fc: d.fc, aq: d.aq, i: Meteo.oraAttuale(d.fc), det: ha('dettagli'), agg, nome: p.nome, gps: p.gps};
-  const entra = !el.dataset.pronta; el.dataset.pronta = 1;
+  const entra = !el.dataset.pronta; el.dataset.pronta = 1;   // animazione d'ingresso solo la prima volta
   let n = 0;
-  el.innerHTML = '<div class="griglia">' + accese.map(s => {
+  return '<div class="griglia">' + accese.map(s => {
     let h = '';
     try{ h = SCHEDE[s.id].disegna(ctx); }catch(e){ h = ''; }
     if(h && entra) h = h.replace(/^<div class="/, `<div style="animation-delay:${(n++ * .06).toFixed(2)}s" class="entra `);
     return h;
-  }).join('') + `<p class="fonte">Dati Open-Meteo.com · aggiornato alle ${agg}</p></div>`;
-  if(pagine()[pagCorr] && pagine()[pagCorr].id === p.id) cielo();
+  }).join('') + `<p class="fonte">${ui('scintilla')}Dati aggiornati alle ${agg} · Open-Meteo<br>${verHtml()}</p></div>`;
 }
 
 function disegnaHome(){
   const ps = pagine();
-  $('#punti').innerHTML = ps.map((p, k) => `<button data-k="${k}"${k === pagCorr ? ' class="on"' : ''}>${p.gps ? ui('gps') : ''}${esc(p.nome)}</button>`).join('');
+  $('#punti').innerHTML = ps.length > 1 ? ps.map((p, k) => `<button data-k="${k}"${k === pagCorr ? ' class="on"' : ''} aria-label="${esc(p.nome)}"></button>`).join('') : '';
   $('#pagine').innerHTML = ps.length ? ps.map(p => `<section class="pagina" data-id="${esc(p.id)}"></section>`).join('')
     : '<section class="pagina"><p class="vuota">Nessuna città. Aggiungine una dalle impostazioni.</p></section>';
   ps.forEach(disegnaPagina);
@@ -131,7 +145,6 @@ $('#pagine').addEventListener('scroll', () => {
   if(k !== pagCorr){
     pagCorr = k;
     $$('#punti button').forEach(b => b.classList.toggle('on', +b.dataset.k === k));
-    const att = $(`#punti button[data-k="${k}"]`); if(att) att.scrollIntoView({inline: 'nearest', block: 'nearest'});
     cielo();
   }
 }, {passive: true});
@@ -145,7 +158,7 @@ let inCorso = false;
 const guasti = {};   // città che non si sono potute scaricare e non hanno dati salvati
 async function aggiorna(forza){
   if(inCorso) return; inCorso = true;
-  $('#b-agg').classList.add('gira');
+  document.body.classList.add('carica');
   const aria = conAria(), errori = [];
   if(cfg.gps){
     try{
@@ -155,7 +168,7 @@ async function aggiorna(forza){
       gpsPos = {lat: pos.lat, lon: pos.lon, nome: nome || 'Posizione attuale'};
       Store.set('gps', gpsPos);
       if(lontano){ Store.del('dati-gps'); forza = true; disegnaHome(); }
-      else{ const b0 = $('#punti button[data-k="0"]'); if(b0 && b0.lastChild) b0.lastChild.textContent = gpsPos.nome; }
+      else{ const t = $('.pagina[data-id="gps"] .pill span'); if(t) t.textContent = gpsPos.nome; }
     }catch(e){
       errori.push(e.message === 'permesso' ? 'Posizione non consentita' : 'Posizione non disponibile');
       if(!gpsPos){ errori_gps(e); }
@@ -168,7 +181,7 @@ async function aggiorna(forza){
     try{ Meteo.salva(p.id, await Meteo.scarica(p.lat, p.lon, aria)); delete guasti[p.id]; disegnaPagina(p); }
     catch(e){ errori.push(p.nome); if(!Meteo.cache(p.id)){ guasti[p.id] = 'Controlla la connessione e riprova.'; disegnaPagina(p); } }
   }));
-  $('#b-agg').classList.remove('gira');
+  document.body.classList.remove('carica');
   inCorso = false;
   if(errori.length) toast('Non aggiornato: ' + errori.join(', ') + '. Riprovo più tardi.');
   else if(forza) toast('Previsioni aggiornate');
@@ -302,17 +315,27 @@ Nav.onOpen['s-stile'] = () => {
   scelta($('#stile-uv'), UNITA_V, cfg.unita.v, id => { cfg.unita.v = id; cambia(); });
 };
 
-$('#b-agg').onclick = () => aggiorna(true);
-$('#b-mod').onclick = () => Nav.open('s-schede');
-$('#b-imp').onclick = () => Nav.open('s-imp');
+/* pulsanti della schermata principale e barra in basso */
+$('#home').addEventListener('click', e => {
+  const b = e.target.closest('[data-azione]'); if(!b) return;
+  const pag = $$('.pagina')[pagCorr];
+  switch(b.dataset.azione){
+    case 'imp': Nav.open('s-imp'); break;
+    case 'citta': Nav.open('s-citta'); break;
+    case 'agg': aggiorna(true); break;
+    case 'ver': UPD.v ? apriAggiornamento() : verifica(true); break;
+    case 'oggi': if(pag) pag.scrollTo({top: 0, behavior: 'smooth'}); break;
+    case 'settimana': { const g = pag && $('#settimana', pag); if(g) pag.scrollTo({top: g.offsetTop - 70, behavior: 'smooth'}); else toast('Accendi la scheda Prossimi giorni in Schede'); break; }
+  }
+  if(b.closest('#tabbar') && ['oggi', 'settimana'].includes(b.dataset.azione)) $$('#tabbar button').forEach(x => x.classList.toggle('on', x === b));
+});
+$('#b-aggiorna').onclick = () => { Nav.back(); aggiorna(true); };
 
 /* ---------- versione e aggiornamenti ---------- */
 const UPD = {v: null, apk: null, note: ''};
 const newer = (a, b) => { a = a.split('.'); b = b.split('.'); for(let i = 0; i < 3; i++){ if((+a[i] || 0) !== (+b[i] || 0)) return (+a[i] || 0) > (+b[i] || 0); } return false; };
 function mostraVersione(){
-  const v = $('#ver');
-  v.textContent = 'v' + APP_VERSION + (UPD.v ? ' · aggiorna' : '');
-  v.classList.toggle('nuova', !!UPD.v);
+  $$('.ver').forEach(v => { v.outerHTML = verHtml(); });
   $('#imp-ver').textContent = 'Versione ' + APP_VERSION + (UPD.v ? ' · disponibile la ' + UPD.v : '');
   $('#info-ver').textContent = 'v' + APP_VERSION;
 }
@@ -364,7 +387,6 @@ async function scaricaAggiornamento(){
   }finally{ asc.remove(); }
 }
 $('#upd-dopo').onclick = () => Nav.back();
-$('#ver').onclick = () => UPD.v ? apriAggiornamento() : verifica(true);
 $('#b-verifica').onclick = () => UPD.v ? apriAggiornamento() : verifica(true);
 $('#b-scarica').onclick = () => {
   const url = 'https://github.com/' + REPO + '/releases/latest';
@@ -380,9 +402,8 @@ window.addEventListener('popstate', () => { if(!Nav.stack.length){ Cielo.riprend
 if(CAP.App) CAP.App.addListener('backButton', () => { if(Nav.stack.length) history.back(); else CAP.App.exitApp(); });
 
 /* ---------- avvio ---------- */
-$('#nome-app').textContent = NOME_APP;
 document.title = NOME_APP;
-$('#b-agg').innerHTML = ui('aggiorna'); $('#b-mod').innerHTML = ui('modifica'); $('#b-imp').innerHTML = ui('impost');
+$$('[data-ui]').forEach(x => { x.innerHTML = ui(x.dataset.ui); });
 $$('.indietro').forEach(b => b.innerHTML = ui('indietro'));
 mostraVersione();
 applicaStile();

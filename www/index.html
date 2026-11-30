@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 // versione dell'app: si alza a ogni aggiornamento (la usa anche la compilazione su GitHub)
-var APPV = '0.3.0';
+var APPV = '0.4.0';
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Climo</title>
@@ -16,16 +16,14 @@ var APPV = '0.3.0';
 
 <!-- schermata principale -->
 <div id="home">
-  <header class="top">
-    <h1><span id="nome-app">Climo</span> <button class="ver" id="ver" aria-label="Verifica aggiornamenti"></button></h1>
-    <div class="azioni">
-      <button class="ico" id="b-agg" aria-label="Aggiorna i dati"></button>
-      <button class="ico" id="b-mod" aria-label="Modifica le schede"></button>
-      <button class="ico" id="b-imp" aria-label="Impostazioni"></button>
-    </div>
-  </header>
-  <nav id="punti" aria-label="Città"></nav>
   <main id="pagine"></main>
+  <nav id="punti" aria-label="Città"></nav>
+  <nav id="tabbar" aria-label="Sezioni">
+    <button class="on" data-azione="oggi"><span data-ui="meteo"></span>Oggi</button>
+    <button data-azione="settimana"><span data-ui="cal"></span>Settimana</button>
+    <button data-azione="citta"><span data-ui="pin"></span>Città</button>
+    <button data-azione="imp"><span data-ui="impost"></span>Impostazioni</button>
+  </nav>
 </div>
 
 <!-- configurazione iniziale -->
@@ -53,6 +51,7 @@ var APPV = '0.3.0';
 <section class="scr" id="s-imp">
   <header class="bar"><button class="ico indietro" aria-label="Indietro"></button><h2>Impostazioni</h2></header>
   <div class="corpo">
+    <button class="voce" id="b-aggiorna">Aggiorna ora<small>Riscarica le previsioni di tutte le città</small></button>
     <button class="voce" data-apri="s-citta">Città<small>Aggiungi, ordina, posizione attuale</small></button>
     <button class="voce" data-apri="s-schede">Schede<small>Cosa mostrare e in che ordine</small></button>
     <button class="voce" data-apri="s-stile">Stile e unità<small>Tema chiaro, scuro o del telefono, animazioni, °C/°F, vento</small></button>

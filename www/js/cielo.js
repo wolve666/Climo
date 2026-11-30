@@ -85,6 +85,12 @@ const Cielo = (() => {
         c.fillStyle = `rgba(255,255,255,${(.2 + .6 * Math.abs(Math.sin(t / 80 + s.p))) * s.z})`;
         c.beginPath(); c.arc(s.x, s.y * .6, s.z * .9, 0, 7); c.fill(); });
       alone(W * .78, H * .12, W * .3, '225,232,255', .95);
+      const mx = W * .8, my = H * .1, mr = Math.max(14, W * .065);
+      const g = c.createRadialGradient(mx - mr * .35, my - mr * .35, mr * .1, mx, my, mr);
+      g.addColorStop(0, '#fbfaf4'); g.addColorStop(1, '#c9d0de');
+      c.fillStyle = g; c.beginPath(); c.arc(mx, my, mr, 0, 7); c.fill();
+      c.fillStyle = 'rgba(140,150,172,.28)';
+      [[-.3, -.1, .22], [.25, .2, .16], [.05, .45, .12], [.35, -.35, .1]].forEach(([dx, dy, r]) => { c.beginPath(); c.arc(mx + dx * mr, my + dy * mr, r * mr, 0, 7); c.fill(); });
     }
     nuvole.forEach(n => {
       if(vivo) n.x += n.v; if(n.x > W + 40) n.x = -320 * n.s;
