@@ -59,8 +59,15 @@ const Meteo = (() => {
     const cons = modello === 'consenso';
     const mm = cons ? json(Consenso.url(q), 25000).catch(() => null) : Promise.resolve(null);
     const sc = cons ? json(Consenso.urlScenari(q), 25000).catch(() => null) : Promise.resolve(null);
-    const [f, i, a, m, e] = await Promise.all([fc, it, aq, mm, sc]);
-    return {t: Date.now(), fc: cons ? Consenso.applica(f, m, e) : unisci(f, i), aq: a};
+    const ps = json(`https://api.open-meteo.com/v1/forecast?${q}&hourly=${P_ORE}&daily=${P_GG}&past_days=2&forecast_days=1&wind_speed_unit=kmh`).catch(() => null);
+    const [f, i, a, m, e, p] = await Promise.all([fc, it, aq, mm, sc, ps]);
+    const out = cons ? Consenso.applica(f, m, e) : unisci(f, i);
+    if(p && p.hourly && p.daily && p.daily.time.length >= 3){
+      /* solo i due giorni prima di oggi: ieri e l'altro ieri */
+      const ritaglia = (o, n) => { const r = {}; Object.keys(o).forEach(k => { r[k] = Array.isArray(o[k]) ? o[k].slice(0, n) : o[k]; }); return r; };
+      out.passato = {daily: ritaglia(p.daily, 2), hourly: ritaglia(p.hourly, 48)};
+    }
+    return {t: Date.now(), fc: out, aq: a};
   }
 
   function cache(id){ return Store.get('dati-' + id, null); }

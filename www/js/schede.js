@@ -231,7 +231,7 @@ const SCHEDE = {
           : `<div class="gcol" data-giorno="${k}"><span>${k ? giornoNome(d.time[k], 2) : 'Oggi'}</span>${IC(w[1], false)}
               <b>${gr(d.temperature_2m_max[k])}</b><i>${gr(d.temperature_2m_min[k])}</i><small><svg viewBox="0 0 24 24">${LAB.goccia}</svg>${p}%</small>${d.accordo ? affid(d.accordo[k]) : ''}</div>`;
       }
-      return `<div class="card largo giorni-card${lista ? ' in-lista' : ''}" id="settimana"><div class="testa"><span><svg viewBox="0 0 24 24">${LAB.cal}</svg>Previsione ${n} giorni</span><span class="tocca">Tocca un giorno</span></div>${lista ? x : `<div class="ore">${x}</div>`}</div>`;
+      return `<div class="card largo giorni-card${lista ? ' in-lista' : ''}" id="settimana"><div class="testa"><span><svg viewBox="0 0 24 24">${LAB.cal}</svg>Previsione ${n} giorni</span><span class="tocca">${fc.passato ? '<u class="passati" data-giorno="-1">‹ Ieri</u> · ' : ''}Tocca un giorno</span></div>${lista ? x : `<div class="ore">${x}</div>`}</div>`;
     }
   },
   modelli: {

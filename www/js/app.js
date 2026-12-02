@@ -357,16 +357,21 @@ function apriGiorno(el){
 }
 function disegnaOre(){
   const d = Meteo.cache(OreGiorno.pag); if(!d) return;
-  const fc = d.fc, n = fc.daily.time.length, k = OreGiorno.k = Math.max(0, Math.min(n - 1, OreGiorno.k)), g = fc.daily.time[k];
+  const fc = d.fc, n = fc.daily.time.length, min = fc.passato ? -2 : 0;
+  const k = OreGiorno.k = Math.max(min, Math.min(n - 1, OreGiorno.k));
+  /* i giorni passati hanno i loro dati: li presento come un piccolo elenco a sé */
+  const v = k < 0 ? {hourly: fc.passato.hourly, daily: fc.passato.daily, current: fc.current} : fc, kk = k < 0 ? k + 2 : k;
+  const g = v.daily.time[kk];
   const [y, m, gg] = g.split('-').map(Number), data = new Date(y, m - 1, gg);
   const lungo = data.toLocaleDateString('it-IT', {weekday: 'long', day: 'numeric', month: 'long'});
-  $('#ore-tit').textContent = k === 0 ? 'Oggi' : k === 1 ? 'Domani' : lungo.charAt(0).toUpperCase() + lungo.slice(1);
+  $('#ore-tit').textContent = k === 0 ? 'Oggi' : k === 1 ? 'Domani' : k === -1 ? 'Ieri' : k === -2 ? "L'altro ieri" : lungo.charAt(0).toUpperCase() + lungo.slice(1);
   const c = pagine().find(x => x.id === OreGiorno.pag), nome = c ? c.nome : '';
-  $('#ore-sub').textContent = (k < 2 ? lungo : '') + (k < 2 && nome ? ' · ' : '') + nome;
-  $('#ore-sintesi').innerHTML = sintesiGiorno(fc, k);
-  const lista = $('#ore-lista'); lista.innerHTML = dettaglioGiorno(fc, k); lista.scrollTop = 0;
+  const corto = k < 2 && k > -3;
+  $('#ore-sub').textContent = (corto ? lungo : '') + (corto && nome ? ' · ' : '') + nome;
+  $('#ore-sintesi').innerHTML = sintesiGiorno(v, kk);
+  const lista = $('#ore-lista'); lista.innerHTML = dettaglioGiorno(v, kk); lista.scrollTop = 0;
   const adesso = $('.adesso', lista); if(adesso) lista.scrollTop = adesso.offsetTop - lista.offsetTop - 8;
-  $('#ore-prec').disabled = k === 0; $('#ore-succ').disabled = k === n - 1;
+  $('#ore-prec').disabled = k <= min; $('#ore-succ').disabled = k === n - 1;
 }
 $('#ore-chiudi').innerHTML = ui('indietro'); $('#ore-prec').innerHTML = ui('indietro'); $('#ore-succ').innerHTML = ui('avanti');
 $('#ore-chiudi').onclick = () => Nav.back();

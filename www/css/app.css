@@ -319,6 +319,7 @@ body.sposto .mod:not(.sollevata){opacity:.75}
 /* finestra ora per ora: foglio che sale dal basso sopra la schermata */
 .gcol{cursor:pointer;border-radius:12px}
 .gcol:active,.griga:active{background:var(--traccia)}
+.passati{text-decoration:none;color:var(--acc);padding:.3rem .2rem}
 .giorni-card .tocca{font-family:Inter,system-ui,sans-serif;font-size:.72rem;color:var(--fg2)}
 .foglio{justify-content:flex-end;padding:0;z-index:30}
 .foglio .finestra{border-radius:22px 22px 0 0;padding:.6rem .9rem calc(.8rem + env(safe-area-inset-bottom));max-height:88vh;display:flex;flex-direction:column;overflow:hidden;
