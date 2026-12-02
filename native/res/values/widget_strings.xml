@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w_adesso">Il tempo di adesso, con il sole sull\'angolo</string>
+    <string name="w_ore">Le prossime 24 ore con la curva della temperatura</string>
+    <string name="w_giorni">I prossimi giorni, con minime e massime</string>
+    <string name="w_orologio">Orologio, data e meteo con la linea della giornata</string>
+</resources>

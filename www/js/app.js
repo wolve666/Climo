@@ -195,6 +195,7 @@ async function aggiorna(forza){
   }));
   document.body.classList.remove('carica');
   inCorso = false;
+  sincronizzaWidget();
   if(errori.length) toast('Non aggiornato: ' + errori.join(', ') + '. Riprovo più tardi.');
   else if(forza) toast('Previsioni aggiornate');
 }
@@ -506,6 +507,22 @@ window.addEventListener('popstate', () => { if(!Nav.stack.length){ Cielo.riprend
 /* ---------- tasto indietro del telefono ---------- */
 if(CAP.App) CAP.App.addListener('backButton', () => { if(Nav.stack.length) history.back(); else CAP.App.exitApp(); });
 
+/* ---------- widget: l'app passa l'elenco delle città e riceve il tocco sul widget ---------- */
+function sincronizzaWidget(){
+  if(!NAT || !NAT.salvaCitta) return;
+  const l = pagine().filter(p => p.lat != null).map(p => ({id: p.id, nome: p.nome, lat: p.lat, lon: p.lon}));
+  NAT.salvaCitta({citta: JSON.stringify(l)}).then(() => NAT.aggiornaWidget()).catch(() => {});
+}
+function apriDaWidget(){
+  if(!NAT || !NAT.apertura) return;
+  NAT.apertura().then(r => {
+    if(!r || !r.citta) return;
+    const k = pagine().findIndex(p => p.id === r.citta);
+    if(k >= 0){ while(Nav.stack.length) Nav.back(); $('#pagine').scrollTo({left: k * $('#pagine').clientWidth, behavior: 'smooth'}); }
+  }).catch(() => {});
+}
+if(CAP.App) CAP.App.addListener('appStateChange', e => { if(e.isActive) apriDaWidget(); });
+
 /* ---------- avvio ---------- */
 document.title = NOME_APP;
 $$('[data-ui]').forEach(x => { x.innerHTML = ui(x.dataset.ui); });
@@ -515,6 +532,8 @@ applicaStile();
 leggiTemaSistema();
 if(Store.get('pronto', false)){ disegnaHome(); aggiorna(false); }
 else apriSetup(true);
+sincronizzaWidget();
+apriDaWidget();
 setTimeout(() => verifica(false), 2500);
 let ultimoControllo = Date.now();
 document.addEventListener('visibilitychange', () => {

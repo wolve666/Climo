@@ -150,4 +150,35 @@ public class MeteoPlugin extends Plugin {
         r.put("scuro", m == Configuration.UI_MODE_NIGHT_YES);
         call.resolve(r);
     }
+
+    /* elenco delle città per i widget: lo scrive l'app, lo leggono i widget */
+    @PluginMethod
+    public void salvaCitta(PluginCall call) {
+        String j = call.getString("citta", "[]");
+        getContext().getSharedPreferences(WidgetDati.PREF, android.content.Context.MODE_PRIVATE).edit().putString("citta", j).apply();
+        call.resolve();
+    }
+
+    /* chiede a tutti i widget di ridisegnarsi con dati freschi */
+    @PluginMethod
+    public void aggiornaWidget(PluginCall call) {
+        android.content.Context c = getContext();
+        Class<?>[] tutti = {ProvAdesso.class, ProvOre.class, ProvGiorni.class, ProvOrologio.class};
+        for (Class<?> k : tutti) {
+            Intent i = new Intent(WidgetBase.AZIONE);
+            i.setComponent(new android.content.ComponentName(c, k));
+            c.sendBroadcast(i);
+        }
+        call.resolve();
+    }
+
+    /* città del widget toccato (una sola volta) */
+    @PluginMethod
+    public void apertura(PluginCall call) {
+        JSObject r = new JSObject();
+        Intent i = getActivity().getIntent();
+        String id = i == null ? null : i.getStringExtra("citta");
+        if (id != null && !id.isEmpty()) { r.put("citta", id); i.removeExtra("citta"); }
+        call.resolve(r);
+    }
 }
