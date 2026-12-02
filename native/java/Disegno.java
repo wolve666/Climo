@@ -108,13 +108,27 @@ class Disegno {
     }
 
     private void cornice() {
-        int a = Math.max(0, Math.min(100, op.cornice)) * 255 / 100;
-        if (a == 0) return;
+        int al = Math.max(0, Math.min(100, op.cornice)) * 255 / 100;
+        if (al == 0) return;
         p.setShader(null);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(1.5f);
-        p.setColor(ColorUtils.setAlphaComponent(col, a));
-        c.drawRoundRect(new RectF(0.75f, 0.75f, w - 0.75f, h - 0.75f), 15.25f, 15.25f, p);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setColor(ColorUtils.setAlphaComponent(col, al));
+        float m = 0.75f, r = 15.25f, bh = w * 0.58f, bv = h * 0.55f;
+        // due angoli opposti, con i bracci allungati: in alto a sinistra e in basso a destra
+        Path a = new Path();
+        a.moveTo(m + bh, m);
+        a.lineTo(m + r, m);
+        a.arcTo(new RectF(m, m, m + 2 * r, m + 2 * r), 270, -90);
+        a.lineTo(m, m + bv);
+        c.drawPath(a, p);
+        Path b = new Path();
+        b.moveTo(w - m - bh, h - m);
+        b.lineTo(w - m - r, h - m);
+        b.arcTo(new RectF(w - m - 2 * r, h - m - 2 * r, w - m, h - m), 90, -90);
+        b.lineTo(w - m, h - m - bv);
+        c.drawPath(b, p);
         p.setStyle(Paint.Style.FILL);
     }
 
@@ -270,7 +284,7 @@ class Disegno {
     }
 
     /* l'orologio: il sole sull'angolo, i gradi, la giornata; l'orario lo scrive Android (TextClock) sopra questa immagine */
-    static float scalaOrologio(float w, float h) { return Math.min(w / 320f, h / 190f); }
+    static float scalaOrologio(float w, float h) { return Math.min(w / 320f, h / 176f); }
 
     private void orologio(Context ctx) throws Exception {
         float s = scalaOrologio(w, h);
@@ -287,13 +301,13 @@ class Disegno {
                 if (ai != null) {
                     Calendar cal = Calendar.getInstance(); cal.setTimeInMillis(ai.getTriggerTime());
                     testo("Sveglia " + String.format(Locale.ITALIAN, "%02d:%02d", cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE)),
-                        82 * s, 99 * s, 12 * s, col2, Paint.Align.LEFT, false);
+                        82 * s, 97 * s, 12 * s, col2, Paint.Align.LEFT, false);
                 }
             } catch (Exception e) { }
         }
         // livello 2: la giornata
-        float y0 = 104 * s, x0 = 14 * s, x1 = w - 14 * s;
-        float lineY = h - 26 * s, top = y0 + 26 * s, bot = lineY - 10 * s;
+        float y0 = 96 * s, x0 = 14 * s, x1 = w - 14 * s;
+        float lineY = h - 24 * s, top = y0 + 16 * s, bot = lineY - 8 * s;
         double lo = mn.getDouble(0), hiT = mx.getDouble(0);
         if (hiT - lo < 3) { hiT += 1.5; lo -= 1.5; }
         double[] tt = new double[24];
@@ -329,7 +343,7 @@ class Disegno {
             }
         }
         if (primaPioggia >= 0) testo(primaPioggia <= nowH && nowH - primaPioggia < 1.2f ? "Pioggia in corso" : String.format(Locale.ITALIAN, "Pioggia dalle %d", primaPioggia),
-            x0, y0 + 10 * s, 12 * s, col, Paint.Align.LEFT, false);
+            x1, y0 + 8 * s, 12 * s, col, Paint.Align.RIGHT, false);
         // la linea con alba e tramonto
         p.setColor(ColorUtils.setAlphaComponent(col, 110)); p.setStrokeWidth(1.2f);
         p.setStyle(Paint.Style.STROKE);
