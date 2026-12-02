@@ -348,14 +348,41 @@ $('#home').addEventListener('click', e => {
 });
 $('#b-aggiorna').onclick = () => { Nav.back(); aggiorna(true); };
 
-/* ---------- lista della settimana: tocca un giorno per vedere le ore ---------- */
-function apriGiorno(riga){
-  const pag = riga.closest('.pagina'), d = Meteo.cache(pag.dataset.id), k = +riga.dataset.giorno;
-  const box = $(`[data-dett="${k}"]`, pag); if(!d || !box) return;
-  const apri = !riga.classList.contains('aperto');
-  if(apri && !box.innerHTML) box.innerHTML = dettaglioGiorno(d.fc, k);
-  riga.classList.toggle('aperto', apri); box.classList.toggle('aperto', apri);
+/* ---------- prossimi giorni: tocca un giorno per la finestra ora per ora ---------- */
+const OreGiorno = {pag: null, k: 0};
+function apriGiorno(el){
+  const pag = el.closest('.pagina'); if(!pag || !Meteo.cache(pag.dataset.id)) return;
+  OreGiorno.pag = pag.dataset.id; OreGiorno.k = +el.dataset.giorno;
+  disegnaOre(); Nav.open('s-ore');
 }
+function disegnaOre(){
+  const d = Meteo.cache(OreGiorno.pag); if(!d) return;
+  const fc = d.fc, n = fc.daily.time.length, k = OreGiorno.k = Math.max(0, Math.min(n - 1, OreGiorno.k)), g = fc.daily.time[k];
+  const [y, m, gg] = g.split('-').map(Number), data = new Date(y, m - 1, gg);
+  const lungo = data.toLocaleDateString('it-IT', {weekday: 'long', day: 'numeric', month: 'long'});
+  $('#ore-tit').textContent = k === 0 ? 'Oggi' : k === 1 ? 'Domani' : lungo.charAt(0).toUpperCase() + lungo.slice(1);
+  const c = pagine().find(x => x.id === OreGiorno.pag), nome = c ? c.nome : '';
+  $('#ore-sub').textContent = (k < 2 ? lungo : '') + (k < 2 && nome ? ' · ' : '') + nome;
+  $('#ore-sintesi').innerHTML = sintesiGiorno(fc, k);
+  const lista = $('#ore-lista'); lista.innerHTML = dettaglioGiorno(fc, k); lista.scrollTop = 0;
+  const adesso = $('.adesso', lista); if(adesso) lista.scrollTop = adesso.offsetTop - lista.offsetTop - 8;
+  $('#ore-prec').disabled = k === 0; $('#ore-succ').disabled = k === n - 1;
+}
+$('#ore-chiudi').innerHTML = ui('indietro'); $('#ore-prec').innerHTML = ui('indietro'); $('#ore-succ').innerHTML = ui('avanti');
+$('#ore-chiudi').onclick = () => Nav.back();
+$('#ore-prec').onclick = () => { OreGiorno.k--; disegnaOre(); };
+$('#ore-succ').onclick = () => { OreGiorno.k++; disegnaOre(); };
+$('#s-ore').addEventListener('click', e => { if(e.target.id === 's-ore') Nav.back(); });
+/* scorri col dito a destra o sinistra per cambiare giorno */
+(() => {
+  let x0 = null, y0 = 0;
+  const f = $('#s-ore .finestra');
+  f.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, {passive: true});
+  f.addEventListener('touchend', e => {
+    if(x0 == null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5){ const b = dx < 0 ? $('#ore-succ') : $('#ore-prec'); if(!b.disabled) b.click(); }
+  });
+})();
 
 /* ---------- tieni premuto una scheda per spostarla ---------- */
 const Trascina = (() => {

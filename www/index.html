@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 // versione dell'app: si alza a ogni aggiornamento (la usa anche la compilazione su GitHub)
-var APPV = '0.6.0';
+var APPV = '0.6.1';
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Climo</title>
@@ -119,6 +119,20 @@ var APPV = '0.6.0';
       <button class="btn" id="upd-dopo">Dopo</button>
       <button class="btn primario" id="upd-vai">Aggiorna</button>
     </div>
+  </div>
+</section>
+
+<!-- finestra ora per ora di un giorno -->
+<section class="scr modale foglio" id="s-ore">
+  <div class="finestra">
+    <div class="ore-barra">
+      <button class="tb" id="ore-chiudi" aria-label="Indietro"></button>
+      <div class="ore-tit"><h2 id="ore-tit"></h2><span id="ore-sub"></span></div>
+      <button class="tb" id="ore-prec" aria-label="Giorno prima"></button>
+      <button class="tb" id="ore-succ" aria-label="Giorno dopo"></button>
+    </div>
+    <div id="ore-sintesi"></div>
+    <div class="ore-lista" id="ore-lista"></div>
   </div>
 </section>
 

@@ -285,7 +285,7 @@ body.carica .tb[data-azione=agg] svg{animation:gira .9s linear infinite}
 .mod.sollevata{transform:scale(1.03);z-index:5;position:relative;border-radius:22px;box-shadow:0 18px 40px rgba(0,0,0,.25)}
 body.sposto .mod:not(.sollevata){opacity:.75}
 .griga{display:grid;grid-template-columns:3rem 28px minmax(0,1fr) auto auto 14px;align-items:center;gap:.5rem;padding:.65rem 0;font-size:.9rem;cursor:pointer}
-.in-lista .griga+.dett+.griga,.in-lista .griga+.griga{border-top:.5px solid var(--line)}
+.in-lista .griga+.griga{border-top:.5px solid var(--line)}
 .griga .ic{width:28px;height:28px}
 .gn{font-weight:500}
 .gd{color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.85rem}
@@ -293,10 +293,7 @@ body.sposto .mod:not(.sollevata){opacity:.75}
 .gp svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:2}
 .gt{white-space:nowrap;color:var(--fg2)}.gt b{color:var(--fg);font-weight:500}
 .freccina{width:14px;height:14px;fill:none;stroke:var(--fg2);stroke-width:2;transition:transform .25s}
-.griga.aperto .freccina{transform:rotate(180deg)}
 [data-theme=dark] .gn{text-transform:uppercase;font-size:.8rem;letter-spacing:.05em}
-.dett{display:none;margin:0 -.2rem .4rem;padding:.2rem .6rem;border-radius:14px;background:var(--traccia)}
-.dett.aperto{display:block;animation:entra .35s both}
 .driga{display:grid;grid-template-columns:3rem 24px 2.6rem minmax(0,1fr) auto;align-items:center;gap:.5rem;padding:.38rem 0;font-size:.82rem}
 .driga+.driga{border-top:.5px solid var(--line)}
 .driga .ic{width:22px;height:22px}
@@ -318,3 +315,37 @@ body.sposto .mod:not(.sollevata){opacity:.75}
 .mriga .ic{width:24px;height:24px}
 .mriga .mt{text-align:right;color:var(--fg2);white-space:nowrap}
 .ia{font-style:normal;font-size:.58rem;padding:.05rem .35rem;border-radius:4px;background:var(--acc-bg);color:var(--acc-fg);vertical-align:1px}
+
+/* finestra ora per ora: foglio che sale dal basso sopra la schermata */
+.gcol{cursor:pointer;border-radius:12px}
+.gcol:active,.griga:active{background:var(--traccia)}
+.giorni-card .tocca{font-family:Inter,system-ui,sans-serif;font-size:.72rem;color:var(--fg2)}
+.foglio{justify-content:flex-end;padding:0;z-index:30}
+.foglio .finestra{border-radius:22px 22px 0 0;padding:.6rem .9rem calc(.8rem + env(safe-area-inset-bottom));max-height:88vh;display:flex;flex-direction:column;overflow:hidden;
+  transform:translateY(100%);transition:transform .25s ease}
+.foglio.on .finestra{transform:none}
+.ore-barra{display:flex;align-items:center;gap:.1rem}
+.ore-barra .tb:disabled{opacity:.25}
+.ore-tit{flex:1;min-width:0;padding-left:.2rem}
+.ore-tit h2{font-family:var(--serif);font-size:1.15rem;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ore-tit span{display:block;font-size:.74rem;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ore-sint{display:flex;align-items:center;gap:.8rem;padding:.5rem .3rem .3rem}
+.ore-sint .ic{width:46px;height:46px;flex:none}
+.ore-sint .mm2 b{font-weight:500}
+.ore-val{display:flex;flex-wrap:wrap;gap:.35rem .9rem;padding:.2rem .3rem .6rem;font-size:.78rem;color:var(--fg2);border-bottom:.5px solid var(--line)}
+.ore-val span{display:flex;align-items:center;gap:.25rem}
+.ore-val svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8}
+.ore-lista{overflow-y:auto;overscroll-behavior:contain;flex:1;min-height:0;margin:0 -.3rem;padding:0 .3rem}
+.origa{display:grid;grid-template-columns:2.8rem 26px minmax(3.4rem,1fr) 4.2rem 5.4rem;align-items:center;gap:.45rem;padding:.5rem .3rem;font-size:.85rem}
+.origa+.origa{border-top:.5px solid var(--line)}
+.origa .ic{width:26px;height:26px}
+.origa small{display:block;font-size:.68rem;color:var(--fg2);line-height:1.2}
+.origa .oo{color:var(--fg2)}
+.ot b{font-weight:500;font-size:.95rem}
+.op{color:var(--pioggia);font-size:.75rem;text-align:right}
+.op>span{display:inline-flex;align-items:center;gap:.15rem}
+.op svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:2}
+.ov{text-align:right;font-size:.75rem;white-space:nowrap}
+.origa.passata{opacity:.45}
+.origa.adesso{background:var(--traccia);border-radius:12px}
+.origa.adesso .oo{color:var(--fg);font-weight:600}

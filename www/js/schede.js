@@ -227,11 +227,11 @@ const SCHEDE = {
         const p = d.precipitation_probability_max[k] || 0, w = wmo(d.weather_code[k]);
         x += lista
           ? `<div class="griga" data-giorno="${k}"><span class="gn">${k ? giornoNome(d.time[k], 2) : 'Oggi'}</span>${IC(w[1], false)}<span class="gd">${w[0]}${d.accordo ? ' ' + affid(d.accordo[k]) : ''}</span>
-              <span class="gp">${p >= 20 ? `<svg viewBox="0 0 24 24">${LAB.goccia}</svg>${p}%` : ''}</span><span class="gt">${gr(d.temperature_2m_min[k])} / <b>${gr(d.temperature_2m_max[k])}</b></span><svg class="freccina" viewBox="0 0 24 24">${UI.giu}</svg></div><div class="dett" data-dett="${k}"></div>`
-          : `<div class="gcol"><span>${k ? giornoNome(d.time[k], 2) : 'Oggi'}</span>${IC(w[1], false)}
+              <span class="gp">${p >= 20 ? `<svg viewBox="0 0 24 24">${LAB.goccia}</svg>${p}%` : ''}</span><span class="gt">${gr(d.temperature_2m_min[k])} / <b>${gr(d.temperature_2m_max[k])}</b></span><svg class="freccina" viewBox="0 0 24 24">${UI.avanti}</svg></div>`
+          : `<div class="gcol" data-giorno="${k}"><span>${k ? giornoNome(d.time[k], 2) : 'Oggi'}</span>${IC(w[1], false)}
               <b>${gr(d.temperature_2m_max[k])}</b><i>${gr(d.temperature_2m_min[k])}</i><small><svg viewBox="0 0 24 24">${LAB.goccia}</svg>${p}%</small>${d.accordo ? affid(d.accordo[k]) : ''}</div>`;
       }
-      return `<div class="card largo giorni-card${lista ? ' in-lista' : ''}" id="settimana"><div class="testa"><span><svg viewBox="0 0 24 24">${LAB.cal}</svg>Previsione ${n} giorni</span>${lista ? '<span>Tocca un giorno</span>' : ''}</div>${lista ? x : `<div class="ore">${x}</div>`}</div>`;
+      return `<div class="card largo giorni-card${lista ? ' in-lista' : ''}" id="settimana"><div class="testa"><span><svg viewBox="0 0 24 24">${LAB.cal}</svg>Previsione ${n} giorni</span><span class="tocca">Tocca un giorno</span></div>${lista ? x : `<div class="ore">${x}</div>`}</div>`;
     }
   },
   modelli: {
@@ -335,17 +335,32 @@ const SCHEDE = {
     }
   }
 };
-/* dettaglio ora per ora di un giorno (lista della settimana) */
+/* dettaglio ora per ora di un giorno (finestra che si apre toccando un giorno) */
 function dettaglioGiorno(fc, k){
   const h = fc.hourly, g = fc.daily.time[k], ora0 = fc.current.time.slice(0, 13);
   let x = '';
   h.time.forEach((t, j) => {
-    if(!t.startsWith(g) || (k === 0 && t.slice(0, 13) < ora0)) return;
-    const p = h.precipitation_probability[j] || 0;
-    x += `<div class="driga"><span>${ora(t)}</span>${IC(wmo(h.weather_code[j])[1], !h.is_day[j])}<b>${gr(h.temperature_2m[j])}</b>
-      <span class="gp">${p ? `<svg viewBox="0 0 24 24">${LAB.goccia}</svg>${p}%` : ''}</span><span class="dv">${vv(h.wind_speed_10m[j])} ${vu()}</span></div>`;
+    if(!t.startsWith(g)) return;
+    const p = h.precipitation_probability[j] || 0, mm = h.precipitation ? h.precipitation[j] || 0 : 0;
+    const stato = t.slice(0, 13) < ora0 ? ' passata' : t.slice(0, 13) === ora0 ? ' adesso' : '';
+    const perc = h.apparent_temperature ? h.apparent_temperature[j] : null;
+    const raff = h.wind_gusts_10m ? h.wind_gusts_10m[j] : null;
+    x += `<div class="origa${stato}"><span class="oo">${stato === ' adesso' ? 'Ora' : ora(t)}</span>${IC(wmo(h.weather_code[j])[1], !h.is_day[j])}
+      <span class="ot"><b>${gr(h.temperature_2m[j])}</b>${perc != null ? `<small>perc. ${gr(perc)}</small>` : ''}</span>
+      <span class="op">${p || mm >= .1 ? `<span><svg viewBox="0 0 24 24">${LAB.goccia}</svg>${p}%</span>${mm >= .1 ? `<small>${mm.toFixed(1)} mm</small>` : ''}` : ''}</span>
+      <span class="ov">${vv(h.wind_speed_10m[j])} ${vu()}${raff != null && raff - h.wind_speed_10m[j] >= 10 ? `<small>raffiche ${vv(raff)}</small>` : ''}</span></div>`;
   });
   return x || '<p class="sm">Nessun dato orario per questo giorno.</p>';
+}
+/* testata della finestra: data, cielo, minime e massime, pioggia, vento, sole */
+function sintesiGiorno(fc, k){
+  const d = fc.daily, w = wmo(d.weather_code[k]), p = d.precipitation_probability_max[k] || 0, mm = d.precipitation_sum ? d.precipitation_sum[k] || 0 : 0;
+  const v = [];
+  v.push(`<span><svg viewBox="0 0 24 24">${LAB.goccia}</svg>${p}%${mm >= .1 ? ' · ' + mm.toFixed(1) + ' mm' : ''}</span>`);
+  if(d.wind_speed_10m_max) v.push(`<span><svg viewBox="0 0 24 24">${LAB.vento}</svg>${vv(d.wind_speed_10m_max[k])} ${vu()}${d.wind_direction_10m_dominant ? ' ' + puntoCard(d.wind_direction_10m_dominant[k]) : ''}</span>`);
+  if(d.sunrise && d.sunrise[k]) v.push(`<span><svg viewBox="0 0 24 24">${LAB.sole}</svg>${ora(d.sunrise[k])} – ${ora(d.sunset[k])}</span>`);
+  return `<div class="ore-sint">${IC(w[1], false)}<div><div class="desc-s">${w[0]}${d.accordo ? ' ' + affid(d.accordo[k]) : ''}</div>
+    <div class="mm2">${gr(d.temperature_2m_min[k])} / <b>${gr(d.temperature_2m_max[k])}</b></div></div></div><div class="ore-val">${v.join('')}</div>`;
 }
 const ORDINE_BASE = ['attuale', 'rapidi', 'breve', 'prossimora', 'allerte', 'oreschede', 'domani', 'orario', 'giorni', 'modelli', 'uv', 'vento', 'sole', 'umidita', 'pressione', 'aria', 'luna', 'pollini'];
 const ACCESE_BASE = ['attuale', 'rapidi', 'breve', 'prossimora', 'allerte', 'oreschede', 'domani', 'giorni', 'modelli', 'uv', 'vento', 'sole', 'aria', 'luna'];
