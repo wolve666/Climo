@@ -1,130 +1,246 @@
 package it.educk.climo;
 
 import android.graphics.Canvas;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
+import java.util.List;
 
-/* Icone meteo disegnate a mano: piatte, morbide, a due toni. Giorno e notte. */
+/* Icone meteo del set "morbido": 20 situazioni, piatte a due toni, giorno e notte.
+   Disegnate in un quadrato di 64 unità e portate alla grandezza richiesta.
+   Se "forme" non è null, raccoglie le forme piene con il colore da dare al testo che ci passa sopra. */
 class Icone {
-    static final int GIALLO = 0xFFFFD36B;
+    static final int GIALLO = 0xFFFFD36B, BLU = 0xFF8EC9FF;
 
+    static class Forma { final Path path; final int tinta; Forma(Path p, int t) { path = p; tinta = t; } }
+    static List<Forma> forme;
+
+    static final int SERENO = 0, PONU = 1, NUVOL = 2, COPERTO = 3, NEBBIA = 4, PIOVIG = 5, PDEB = 6, PIOGGIA = 7, PFORTE = 8,
+        ROVESCI = 9, NDEB = 10, NEVE = 11, MISTO = 12, TEMPORALE = 13, GRANDINE = 14, VENTO = 15;
+
+    static int chiave(int code, double raffica) {
+        if (raffica >= 50 && code < 51 && code != 45 && code != 48) return VENTO;
+        switch (code) {
+            case 0: return SERENO;
+            case 1: return PONU;
+            case 2: return NUVOL;
+            case 3: return COPERTO;
+            case 45: case 48: return NEBBIA;
+            case 51: case 53: case 55: return PIOVIG;
+            case 56: case 57: case 66: case 67: case 77: return MISTO;
+            case 61: return PDEB;
+            case 63: return PIOGGIA;
+            case 65: case 82: return PFORTE;
+            case 80: case 81: return ROVESCI;
+            case 71: case 85: return NDEB;
+            case 73: case 75: case 86: return NEVE;
+            case 95: return TEMPORALE;
+            case 96: case 99: return GRANDINE;
+        }
+        return COPERTO;
+    }
+
+    /* categoria larga, per i colori del cielo dinamico */
     static int tipo(int code) {
         if (code == 0) return 0;
         if (code <= 2) return 1;
         if (code == 3) return 2;
         if (code == 45 || code == 48) return 3;
-        if (code >= 51 && code <= 67) return 4;
-        if (code >= 71 && code <= 77) return 5;
-        if (code >= 80 && code <= 82) return 4;
-        if (code == 85 || code == 86) return 5;
+        if (code >= 51 && code <= 67 || code >= 80 && code <= 82) return 4;
+        if (code >= 71 && code <= 77 || code == 85 || code == 86) return 5;
         if (code >= 95) return 6;
         return 2;
+    }
+
+    static String desc(int code, boolean giorno, double raffica) {
+        if (chiave(code, raffica) == VENTO) return "Vento forte";
+        return desc(code, giorno);
     }
 
     static String desc(int code, boolean giorno) {
         switch (code) {
             case 0: return giorno ? "Soleggiato" : "Sereno";
             case 1: return "Poco nuvoloso";
-            case 2: return "Parzialmente nuvoloso";
+            case 2: return "Nuvoloso";
             case 3: return "Coperto";
             case 45: case 48: return "Nebbia";
-            case 51: case 53: case 55: case 56: case 57: return "Pioviggine";
+            case 51: case 53: case 55: return "Pioviggine";
+            case 56: case 57: case 66: case 67: return "Pioggia gelata";
             case 61: return "Pioggia debole";
-            case 63: case 65: case 66: case 67: return "Pioggia";
-            case 71: case 73: case 75: case 77: return "Neve";
-            case 80: case 81: case 82: return "Rovesci";
+            case 63: return "Pioggia";
+            case 65: return "Pioggia forte";
+            case 71: return "Neve debole";
+            case 73: case 75: return "Neve";
+            case 77: return "Nevischio";
+            case 80: case 81: return "Rovesci";
+            case 82: return "Rovesci forti";
             case 85: case 86: return "Rovesci di neve";
-            case 95: case 96: case 99: return "Temporale";
+            case 95: return "Temporale";
+            case 96: case 99: return "Temporale con grandine";
         }
         return "Variabile";
     }
 
-    private static Paint fill(int colore) {
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setStyle(Paint.Style.FILL);
-        p.setColor(colore);
-        return p;
-    }
+    /* ---------- disegno ---------- */
+    private Canvas c;
+    private Matrix M;
+    private boolean chiaro;
+    private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private int W, B, DW, DB, FW, FB, BIANCO, NEB, TN;
 
-    private static void nuvola(Canvas c, float cx, float cy, float d, int fronte, int dietro) {
-        for (int k = 0; k < 2; k++) {
-            float ox = k == 0 ? -0.07f * d : 0, oy = k == 0 ? -0.07f * d : 0;
-            Paint p = fill(k == 0 ? dietro : fronte);
-            float x = cx + ox, y = cy + oy;
-            c.drawCircle(x - 0.17f * d, y + 0.04f * d, 0.19f * d, p);
-            c.drawCircle(x + 0.04f * d, y - 0.08f * d, 0.25f * d, p);
-            c.drawCircle(x + 0.25f * d, y + 0.05f * d, 0.17f * d, p);
-            c.drawRoundRect(new RectF(x - 0.36f * d, y + 0.0f * d, x + 0.42f * d, y + 0.23f * d), 0.115f * d, 0.115f * d, p);
-        }
-    }
-
-    private static void sole(Canvas c, float cx, float cy, float d) {
-        c.drawCircle(cx, cy, 0.5f * d, fill(0x4DFFD36B));
-        c.drawCircle(cx, cy, 0.34f * d, fill(GIALLO));
-    }
-
-    private static void luna(Canvas c, float cx, float cy, float d) {
-        c.drawCircle(cx, cy, 0.5f * d, fill(0x33CFDCFF));
-        Path a = new Path(), b = new Path();
-        a.addCircle(cx, cy, 0.33f * d, Path.Direction.CW);
-        b.addCircle(cx + 0.17f * d, cy - 0.1f * d, 0.29f * d, Path.Direction.CW);
-        a.op(b, Path.Op.DIFFERENCE);
-        c.drawPath(a, fill(0xFFEAF0FF));
-    }
-
-    /* centrata in (cx, cy), dentro un quadrato di lato d; chiaro = sfondo chiaro (nuvole più scure) */
     static void disegna(Canvas c, int code, boolean giorno, float cx, float cy, float d, boolean chiaro) {
-        int t = tipo(code);
-        int fronte = chiaro ? 0xFFAEBBCC : 0xFFF4F7FB, dietro = chiaro ? 0xFF8693A6 : 0xFFB6C3D6;
-        if (t == 6 || t == 4 && code >= 63) { fronte = chiaro ? 0xFF8C99AC : 0xFFD3DCE8; dietro = chiaro ? 0xFF6D7A8E : 0xFF8F9DB3; }
-        switch (t) {
-            case 0:
-                if (giorno) sole(c, cx, cy, d); else luna(c, cx, cy, d);
+        disegna(c, code, giorno, 0, cx, cy, d, chiaro);
+    }
+
+    static void disegna(Canvas c, int code, boolean giorno, double raffica, float cx, float cy, float d, boolean chiaro) {
+        Icone i = new Icone();
+        i.c = c; i.chiaro = chiaro;
+        i.M = new Matrix();
+        i.M.setScale(d / 64f, d / 64f);
+        i.M.postTranslate(cx - d / 2f, cy - d / 2f);
+        i.W = chiaro ? 0xFFAEBBCC : 0xFFF4F7FB; i.B = chiaro ? 0xFF8693A6 : 0xFFB6C3D6;
+        i.DW = chiaro ? 0xFF8C99AC : 0xFFD3DCE8; i.DB = chiaro ? 0xFF6D7A8E : 0xFF8F9DB3;
+        i.FW = chiaro ? 0xFF9AA8BB : 0xFFDFE6EF; i.FB = chiaro ? 0xFF75839A : 0xFF97A6BB;
+        i.BIANCO = chiaro ? 0xFF9FB3CC : 0xFFFFFFFF; i.NEB = chiaro ? 0xFF8C99AC : 0xFFF4F7FB;
+        i.TN = chiaro ? 0xFFFFFFFF : 0xFF2C3A4E;
+        i.icona(chiave(code, raffica), giorno);
+    }
+
+    private void icona(int k, boolean g) {
+        switch (k) {
+            case SERENO: astro(g, 32, 32, 1); break;
+            case PONU: astro(g, 28, 26, .95f); nube(18, 14, .62f, W, B); break;
+            case NUVOL: if (g) astro(true, 22, 22, .75f); else astro(false, 23, 22, .72f); nube(4, 6, .92f, W, B); break;
+            case COPERTO: nube(10, -8, .8f, DW, DB); nube(-2, 4, .95f, W, B); break;
+            case NEBBIA: nube(4, -10, .85f, W, B); linea(14, 50, 46, 50, 4, NEB, 255); linea(22, 58, 52, 58, 4, NEB, 255); break;
+            case PIOVIG: alta(W, B); for (float[] q : new float[][]{{20, 52}, {30, 58}, {38, 51}, {47, 57}}) cerchio(q[0], q[1], 2.1f, BLU, false); break;
+            case PDEB: alta(W, B); goccia(18, 46); goccia(38, 52); linea(29, 47, 27, 52, 3, BLU, 140); linea(49, 47, 47, 53, 3, BLU, 140); break;
+            case PIOGGIA: alta(W, B); scrosci(0, 0); break;
+            case PFORTE:
+                nube(4, -10, .95f, FW, FB);
+                for (int x = 16; x <= 49; x += 11) linea(x, 46, x - 7, 62, 4, BLU, 255);
+                linea(6, 63, 12, 63, 2, BIANCO, 180); linea(17, 63, 23, 63, 2, BIANCO, 180); linea(28, 63, 34, 63, 2, BIANCO, 180);
                 break;
-            case 1:
-                if (giorno) sole(c, cx - 0.15f * d, cy - 0.15f * d, d * 0.7f); else luna(c, cx - 0.15f * d, cy - 0.15f * d, d * 0.7f);
-                nuvola(c, cx + 0.06f * d, cy + 0.1f * d, d * 0.8f, fronte, dietro);
-                break;
-            case 2:
-                nuvola(c, cx, cy, d, fronte, dietro);
-                break;
-            case 3: {
-                nuvola(c, cx, cy - 0.12f * d, d * 0.85f, fronte, dietro);
-                Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-                p.setColor(fronte); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(0.06f * d); p.setStrokeCap(Paint.Cap.ROUND);
-                c.drawLine(cx - 0.34f * d, cy + 0.24f * d, cx + 0.3f * d, cy + 0.24f * d, p);
-                c.drawLine(cx - 0.2f * d, cy + 0.38f * d, cx + 0.38f * d, cy + 0.38f * d, p);
-                break;
-            }
-            case 4: {
-                nuvola(c, cx, cy - 0.14f * d, d * 0.9f, fronte, dietro);
-                Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-                p.setColor(0xFF8EC9FF); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(0.07f * d); p.setStrokeCap(Paint.Cap.ROUND);
-                for (int k = -1; k <= 1; k++) {
-                    float x = cx + k * 0.21f * d, y = cy + 0.22f * d;
-                    c.drawLine(x + 0.04f * d, y, x - 0.03f * d, y + 0.17f * d, p);
-                }
-                break;
-            }
-            case 5: {
-                nuvola(c, cx, cy - 0.14f * d, d * 0.9f, fronte, dietro);
-                Paint p = fill(chiaro ? 0xFF9FB3CC : 0xFFFFFFFF);
-                for (int k = -1; k <= 1; k++) c.drawCircle(cx + k * 0.22f * d, cy + 0.27f * d + (k == 0 ? 0.06f * d : 0), 0.05f * d, p);
-                break;
-            }
-            default: {
-                nuvola(c, cx, cy - 0.15f * d, d * 0.9f, fronte, dietro);
-                Path b = new Path();
-                b.moveTo(cx + 0.06f * d, cy + 0.08f * d);
-                b.lineTo(cx - 0.12f * d, cy + 0.34f * d);
-                b.lineTo(cx - 0.01f * d, cy + 0.34f * d);
-                b.lineTo(cx - 0.07f * d, cy + 0.5f * d);
-                b.lineTo(cx + 0.16f * d, cy + 0.22f * d);
-                b.lineTo(cx + 0.04f * d, cy + 0.22f * d);
-                b.close();
-                c.drawPath(b, fill(GIALLO));
+            case ROVESCI:
+                if (g) astro(true, 20, 18, .7f); else astro(false, 20, 17, .66f);
+                nube(6, -4, .88f, W, B); scrosci(2, -2); break;
+            case NDEB: alta(W, B); fiocco(21, 54, 1); fiocco(42, 56, 1); break;
+            case NEVE: alta(DW, DB); fiocco(17, 52, .9f); fiocco(31, 58, 1); fiocco(45, 52, .9f); fiocco(24, 63, .7f); fiocco(40, 64, .7f); break;
+            case MISTO: alta(W, B); linea(22, 47, 17, 60, 4, BLU, 255); linea(44, 47, 39, 60, 4, BLU, 255); fiocco(33, 56, 1); break;
+            case TEMPORALE: alta(DW, DB); lampo(); break;
+            case GRANDINE: alta(DW, DB); lampo(); cerchio(16, 54, 3.4f, BIANCO, false); cerchio(50, 52, 3.4f, BIANCO, false); cerchio(46, 62, 2.6f, BIANCO, false); break;
+            default: vento();
+        }
+    }
+
+    /* ---------- pezzi ---------- */
+    private Path in(Path q) { Path o = new Path(); q.transform(M, o); return o; }
+
+    private void piena(Path q64, int colore, int tinta) {
+        Path q = in(q64);
+        p.setStyle(Paint.Style.FILL); p.setColor(colore);
+        c.drawPath(q, p);
+        if (forme != null && tinta != 0) forme.add(new Forma(q, tinta));
+    }
+
+    private void cerchio(float x, float y, float r, int colore, boolean forma) {
+        Path q = new Path(); q.addCircle(x, y, r, Path.Direction.CW);
+        piena(q, colore, forma ? TN : 0);
+    }
+
+    private void linea(float x1, float y1, float x2, float y2, float spess, int colore, int alfa) {
+        Path q = new Path(); q.moveTo(x1, y1); q.lineTo(x2, y2);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeWidth(spess * M.mapRadius(1));
+        p.setColor((colore & 0x00FFFFFF) | (alfa << 24));
+        c.drawPath(in(q), p);
+        p.setStyle(Paint.Style.FILL);
+    }
+
+    private void astro(boolean giorno, float x, float y, float k) {
+        if (giorno) {
+            Path a = new Path(); a.addCircle(x, y, 27 * k, Path.Direction.CW);
+            piena(a, 0x4DFFD36B, 0);
+            Path s = new Path(); s.addCircle(x, y, 19 * k, Path.Direction.CW);
+            piena(s, GIALLO, chiaro ? 0xFFFFFFFF : 0xFF4A3205);
+        } else {
+            Path a = new Path(); a.addCircle(x, y, 23 * k, Path.Direction.CW);
+            piena(a, 0x29DFE3EA, 0);
+            Path disco = new Path(); disco.addCircle(x, y, 18 * k, Path.Direction.CW);
+            Path morso = new Path(); morso.addCircle(x + 10 * k, y - 8 * k, 15 * k, Path.Direction.CW);
+            disco.op(morso, Path.Op.DIFFERENCE);
+            piena(disco, chiaro ? 0xFFB9C0CB : 0xFFD9DDE3, chiaro ? 0xFFFFFFFF : 0xFF2C3446);
+            float[][] crateri = {{-7, 6, 3.6f}, {-10, -5, 2.2f}, {-1, 12, 1.8f}, {2, 3, 1.3f}};
+            for (float[] cr : crateri) {
+                Path q = new Path(); q.addCircle(x + cr[0] * k, y + cr[1] * k, cr[2] * k, Path.Direction.CW);
+                q.op(disco, Path.Op.INTERSECT);
+                Path t = in(q);
+                p.setStyle(Paint.Style.FILL); p.setColor(chiaro ? 0xFF9AA3B0 : 0xFFB5BCC7);
+                c.drawPath(t, p);
             }
         }
+    }
+
+    /* la nuvola: tre lobi e una base, come nelle icone dell'app */
+    private static Path formaNube() {
+        Path n = new Path();
+        Path a = new Path(); a.addCircle(19.5f, 34, 12, Path.Direction.CW);
+        Path b = new Path(); b.addCircle(35.5f, 24, 14, Path.Direction.CW);
+        Path d = new Path(); d.addCircle(48, 36, 10, Path.Direction.CW);
+        Path r = new Path(); r.addRect(19.5f, 34, 48, 46, Path.Direction.CW);
+        n.op(a, Path.Op.UNION); n.op(b, Path.Op.UNION); n.op(d, Path.Op.UNION); n.op(r, Path.Op.UNION);
+        return n;
+    }
+
+    private void nube(float dx, float dy, float k, int fronte, int dietro) {
+        Matrix m = new Matrix(); m.setScale(k, k); m.postTranslate(dx, dy);
+        Path dietroP = formaNube(); dietroP.offset(-4, -4); dietroP.transform(m);
+        Path fronteP = formaNube(); fronteP.transform(m);
+        piena(dietroP, dietro, TN);
+        piena(fronteP, fronte, TN);
+    }
+
+    private void alta(int f, int b) { nube(2, -8, .95f, f, b); }
+
+    private void scrosci(float ox, float oy) {
+        linea(20 + ox, 47 + oy, 15 + ox, 60 + oy, 4, BLU, 255);
+        linea(31 + ox, 48 + oy, 28 + ox, 55 + oy, 3.4f, BLU, 205);
+        linea(41 + ox, 47 + oy, 35 + ox, 62 + oy, 4, BLU, 255);
+        linea(51 + ox, 47 + oy, 48 + ox, 55 + oy, 3.4f, BLU, 205);
+    }
+
+    private void goccia(float x, float y) {
+        Path q = new Path();
+        q.moveTo(x, y);
+        q.cubicTo(x + 3, y + 5, x + 4.5f, y + 7.5f, x + 4.5f, y + 9.5f);
+        q.arcTo(new RectF(x - 4.5f, y + 5, x + 4.5f, y + 14), 0, 180);
+        q.cubicTo(x - 4.5f, y + 7.5f, x - 3, y + 5, x, y);
+        q.close();
+        piena(q, BLU, 0);
+    }
+
+    private void fiocco(float x, float y, float s) {
+        linea(x, y - 5 * s, x, y + 5 * s, 2.4f, BIANCO, 255);
+        linea(x - 4.3f * s, y - 2.5f * s, x + 4.3f * s, y + 2.5f * s, 2.4f, BIANCO, 255);
+        linea(x - 4.3f * s, y + 2.5f * s, x + 4.3f * s, y - 2.5f * s, 2.4f, BIANCO, 255);
+    }
+
+    private void lampo() {
+        Path q = new Path();
+        q.moveTo(35, 40); q.lineTo(26, 53); q.lineTo(33, 53); q.lineTo(30, 63);
+        q.lineTo(41, 48); q.lineTo(34, 48); q.lineTo(38, 40); q.close();
+        piena(q, GIALLO, 0);
+    }
+
+    private void vento() {
+        p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeWidth(4 * M.mapRadius(1)); p.setColor(NEB);
+        Path a = new Path(); a.moveTo(8, 24); a.lineTo(38, 24); a.arcTo(new RectF(31, 10, 45, 24), 90, -270);
+        Path b = new Path(); b.moveTo(8, 36); b.lineTo(52, 36); b.arcTo(new RectF(45, 36, 59, 50), -90, 270);
+        Path d = new Path(); d.moveTo(8, 48); d.lineTo(30, 48); d.arcTo(new RectF(24, 48, 36, 60), -90, 270);
+        c.drawPath(in(a), p); c.drawPath(in(b), p);
+        p.setAlpha(190); c.drawPath(in(d), p);
+        p.setStyle(Paint.Style.FILL);
     }
 }

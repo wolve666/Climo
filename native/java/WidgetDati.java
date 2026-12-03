@@ -75,7 +75,7 @@ class WidgetDati {
         HttpURLConnection h = null;
         try {
             String u = String.format(Locale.US, "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&timezone=auto"
-                + "&current=temperature_2m,apparent_temperature,weather_code,is_day"
+                + "&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_gusts_10m"
                 + "&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,is_day"
                 + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset"
                 + "&forecast_days=7&wind_speed_unit=kmh", ct.lat, ct.lon);

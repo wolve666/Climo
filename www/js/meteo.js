@@ -12,7 +12,7 @@ const WMO = {
   85:['Rovesci di neve','neve'], 86:['Forti rovesci di neve','neve'],
   95:['Temporale','temporale'], 96:['Temporale con grandine','temporale'], 99:['Temporale con grandine forte','temporale']
 };
-const wmo = c => WMO[c] || ['—', 'nube'];
+const wmo = c => (WMO[c] || ['—', 'nube']).concat(c);   // [descrizione, categoria, codice]
 
 const Meteo = (() => {
   const VECCHIO = 20 * 60 * 1000;   // dopo 20 minuti i dati si riscaricano

@@ -160,9 +160,27 @@ class Disegno {
         p.clearShadowLayer();
     }
 
+    /* colore della temperatura: blu, azzurro, bianco caldo, giallo, arancio, rosso (senza verde); più scuro su fondo chiaro */
+    private static final double[] ST = {-5, 0, 10, 14, 18, 26, 34};
+    private static final int[] SC = {0xFF7FA8FF, 0xFF8EC5FF, 0xFF86D0F0, 0xFFE3E8EC, 0xFFFFE07A, 0xFFFFB259, 0xFFFF7A59};
+    /* riscrive un testo con il colore della forma, solo dentro le forme dell'icona */
+    private void tinta(java.util.List<Icone.Forma> fs, String str, float x, float y, float size, boolean leggero) {
+        if (fs == null) return;
+        for (Icone.Forma f : fs) {
+            c.save();
+            c.clipPath(f.path);
+            boolean o = ombra; ombra = false;
+            testo(str, x, y, size, f.tinta, Paint.Align.LEFT, leggero);
+            ombra = o;
+            c.restore();
+        }
+    }
+
     private static int tc(double t, boolean chiaro) {
-        float hue = (float) Math.max(0, Math.min(220, 210 - (t + 5) * 6));
-        return ColorUtils.HSLToColor(new float[]{hue, 0.85f, chiaro ? 0.42f : 0.62f});
+        int col = SC[SC.length - 1];
+        if (t <= ST[0]) col = SC[0];
+        else for (int k = 1; k < ST.length; k++) if (t <= ST[k]) { col = ColorUtils.blendARGB(SC[k - 1], SC[k], (float) ((t - ST[k - 1]) / (ST[k] - ST[k - 1]))); break; }
+        return chiaro ? ColorUtils.blendARGB(col, 0xFF000000, 0.38f) : col;
     }
 
     private static String g(double t) { return Math.round(t) + "°"; }
@@ -209,10 +227,16 @@ class Disegno {
 
     private void adesso() throws Exception {
         float s = Math.min(w, h) / 150f;
-        Icone.disegna(c, code, giorno, 26 * s, 26 * s, 90 * s, chiaroBg);
-        testo(nome, w - 12 * s, 20 * s, 11 * s, col2, Paint.Align.RIGHT, false);
-        testo(g(cur.getDouble("temperature_2m")), 12 * s, h - 46 * s, 46 * s, col, Paint.Align.LEFT, true);
-        testo(Icone.desc(code, giorno), 14 * s, h - 28 * s, 12 * s, col, Paint.Align.LEFT, false);
+        double raf = cur.optDouble("wind_gusts_10m", 0);
+        java.util.List<Icone.Forma> fs = new java.util.ArrayList<>();
+        Icone.forme = fs;
+        Icone.disegna(c, code, giorno, raf, 30 * s, 24 * s, 108 * s, chiaroBg);
+        Icone.forme = null;
+        testo(nome, w - 12 * s, h - 11 * s, 11 * s, col2, Paint.Align.RIGHT, false);
+        String tg = g(cur.getDouble("temperature_2m"));
+        testo(tg, 50 * s, 78 * s, 48 * s, col, Paint.Align.LEFT, true);
+        tinta(fs, tg, 50 * s, 78 * s, 48 * s, true);
+        testo(Icone.desc(code, giorno, raf), 14 * s, h - 28 * s, 12 * s, col, Paint.Align.LEFT, false);
         testo("↑" + g(D.getJSONArray("temperature_2m_max").getDouble(oggi)) + "  ↓" + g(D.getJSONArray("temperature_2m_min").getDouble(oggi)),
             14 * s, h - 11 * s, 12 * s, col2, Paint.Align.LEFT, false);
     }
@@ -297,9 +321,15 @@ class Disegno {
         JSONArray T = H.getJSONArray("temperature_2m"), P = H.getJSONArray("precipitation_probability");
         JSONArray mn = D.getJSONArray("temperature_2m_min"), mx = D.getJSONArray("temperature_2m_max");
         // livello 1: sole nell'angolo, gradi, descrizione
-        Icone.disegna(c, code, giorno, 24 * s, 20 * s, 96 * s, chiaroBg);
-        testo(g(cur.getDouble("temperature_2m")), 80 * s, 66 * s, 56 * s, col, Paint.Align.LEFT, true);
-        testo(Icone.desc(code, giorno), 82 * s, 84 * s, 13 * s, col, Paint.Align.LEFT, false);
+        double raf = cur.optDouble("wind_gusts_10m", 0);
+        java.util.List<Icone.Forma> fs = new java.util.ArrayList<>();
+        Icone.forme = fs;
+        Icone.disegna(c, code, giorno, raf, 36 * s, 18 * s, 115 * s, chiaroBg);
+        Icone.forme = null;
+        String tg = g(cur.getDouble("temperature_2m"));
+        testo(tg, 56 * s, 66 * s, 56 * s, col, Paint.Align.LEFT, true);
+        tinta(fs, tg, 56 * s, 66 * s, 56 * s, true);
+        testo(Icone.desc(code, giorno, raf), 60 * s, 84 * s, 13 * s, col, Paint.Align.LEFT, false);
         if (op.sveglia) {
             try {
                 AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
@@ -307,7 +337,7 @@ class Disegno {
                 if (ai != null) {
                     Calendar cal = Calendar.getInstance(); cal.setTimeInMillis(ai.getTriggerTime());
                     testo("Sveglia " + String.format(Locale.ITALIAN, "%02d:%02d", cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE)),
-                        82 * s, 97 * s, 12 * s, col2, Paint.Align.LEFT, false);
+                        60 * s, 97 * s, 12 * s, col2, Paint.Align.LEFT, false);
                 }
             } catch (Exception e) { }
         }

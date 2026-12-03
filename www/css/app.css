@@ -179,9 +179,6 @@ svg{display:block}
 /* ================= 0.4: impaginazione ispirata ai modelli ================= */
 @font-face{font-family:Playfair;font-weight:400;src:url(../fonts/playfair-400.woff2) format("woff2")}
 :root{--serif:Playfair,Georgia,serif;--tab-h:74px}
-[data-theme=light] .ic.pie,[data-theme=dark] .ic.lin{display:none}
-[data-theme=light] .ic.lin{color:#8C96A8}
-[data-theme=light] .ic.lin.t-sole:not(.notte),[data-theme=light] .ic.lin.t-parz:not(.notte){color:#E9AE3A}
 .pagina{padding:0 1rem calc(var(--tab-h) + 2.2rem + env(safe-area-inset-bottom))}
 #home{position:relative}
 
@@ -207,7 +204,6 @@ body.carica .tb[data-azione=agg] svg{animation:gira .9s linear infinite}
 [data-theme=light] .hero .temp{font-family:var(--serif);font-weight:400;color:#2F3A4B;font-size:6.2rem;letter-spacing:-.02em}
 [data-theme=light] .hero .citta{display:none}
 [data-theme=light] .hero .desc{color:#2F3A4B;font-size:1.75rem}
-[data-theme=light] .hero-ic .ic{stroke-width:.9}
 [data-theme=dark] .hero .temp{text-shadow:0 0 28px rgba(170,195,255,.45)}
 [data-theme=dark] .hero .desc{font-style:italic;color:#B9B4FF}
 [data-theme=dark] .hero-ic .ic{filter:drop-shadow(0 0 18px rgba(170,200,255,.45))}
@@ -350,3 +346,23 @@ body.sposto .mod:not(.sollevata){opacity:.75}
 .origa.passata{opacity:.45}
 .origa.adesso{background:var(--traccia);border-radius:12px}
 .origa.adesso .oo{color:var(--fg);font-weight:600}
+
+/* icone meteo: colori per tema */
+:root{--nf1:#E6ECF4;--nf2:#C3CEDC;--nb1:#A6B3C6;--nb2:#8B99AE;--tf1:#B9C3D1;--tf2:#98A4B6;--tb1:#7F8B9E;--tb2:#677387;--fiocco:#9FB3CC;--nebbia:#A9B4C4}
+[data-theme=dark]{--nf1:#FFFFFF;--nf2:#DCE4EF;--nb1:#BCC8DA;--nb2:#93A2B8;--tf1:#D6DEEA;--tf2:#AEB9C9;--tb1:#8F9DB3;--tb2:#727F95;--fiocco:#FFFFFF;--nebbia:#E8EDF4}
+/* animazioni leggere: solo icona grande e finestra ora per ora */
+.hero-ic .ic *,.ore-sint .ic *{transform-box:fill-box;transform-origin:center}
+.hero-ic .a-alone,.ore-sint .a-alone{animation:ic-respira 4.5s ease-in-out infinite}
+.hero-ic .a-nube,.ore-sint .a-nube{animation:ic-scivola 7s ease-in-out infinite}
+.hero-ic .a-goccia,.ore-sint .a-goccia{animation:ic-cade 1.1s linear infinite}
+.hero-ic .a-fiocco,.ore-sint .a-fiocco{animation:ic-fiocca 3.2s linear infinite}
+.hero-ic .a-lampo,.ore-sint .a-lampo{animation:ic-lampo 5s infinite}
+.hero-ic .a-vento,.ore-sint .a-vento{stroke-dasharray:60 14;animation:ic-soffia 2.4s linear infinite}
+.icone-ferme .ic *{animation:none!important}
+@media (prefers-reduced-motion:reduce){.ic *{animation:none!important}}
+@keyframes ic-respira{50%{transform:scale(1.08);opacity:.75}}
+@keyframes ic-scivola{50%{transform:translateX(2px)}}
+@keyframes ic-cade{0%{transform:translate(1.5px,-4px);opacity:0}25%{opacity:1}100%{transform:translate(-2px,5px);opacity:0}}
+@keyframes ic-fiocca{0%{transform:translate(0,-5px);opacity:0}20%{opacity:1}50%{transform:translate(1.5px,0)}100%{transform:translate(-1px,6px);opacity:0}}
+@keyframes ic-lampo{0%,86%,100%{opacity:1}88%{opacity:.15}90%{opacity:1}92%{opacity:.3}}
+@keyframes ic-soffia{to{stroke-dashoffset:-74}}

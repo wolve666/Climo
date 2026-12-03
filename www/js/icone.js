@@ -1,36 +1,88 @@
-/* ---------- icone meteo a linea sottile (stroke 1.5), colore dal tema ---------- */
+/* ---------- icone meteo: set "morbido", 20 situazioni, giorno e notte ----------
+   Colori dal tema (variabili CSS), sfumature condivise, animazioni leggere solo sulle icone grandi. */
 'use strict';
+/* situazione dell'icona dal codice meteo (e dalle raffiche, per il vento forte) */
+function chiaveIcona(code, notte, raffica){
+  if(raffica >= 50 && code < 51 && code !== 45 && code !== 48) return 'vento';
+  const n = notte ? 'N' : '';
+  switch(code){
+    case 0: return 'sereno' + n;
+    case 1: return 'ponu' + n;
+    case 2: return 'nuvol' + n;
+    case 3: return 'coperto';
+    case 45: case 48: return 'nebbia';
+    case 51: case 53: case 55: return 'piovig';
+    case 56: case 57: case 66: case 67: case 77: return 'misto';
+    case 61: return 'pdeb';
+    case 63: return 'pioggia';
+    case 65: case 82: return 'pforte';
+    case 80: case 81: return 'rovesci' + n;
+    case 71: case 85: return 'ndeb';
+    case 73: case 75: case 86: return 'neve';
+    case 95: return 'temporale';
+    case 96: case 99: return 'grandine';
+  }
+  return 'coperto';
+}
 const IC = (() => {
-  const NUBE = 'M7 18.5h10.5a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.5 11.2 3.7 3.7 0 0 0 7 18.5z';
-  const NUBE_ALTA = 'M7 15.5h10.5a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.5 8.2 3.7 3.7 0 0 0 7 15.5z';
-  const SOLE = '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>';
-  const LUNA = '<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.2 6.2 0 0 0 10 10z"/>';
+  const st = (v, o) => `style="stop-color:var(${v})${o != null ? ';stop-opacity:' + o : ''}"`;
+  /* sfumature definite una volta sola nella pagina */
+  document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <radialGradient id="gSole" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="#FFF1B8"/><stop offset=".45" stop-color="#FFD36B"/><stop offset="1" stop-color="#FFB13D"/></radialGradient>
+    <radialGradient id="gAlone"><stop offset=".55" stop-color="#FFD36B" stop-opacity=".45"/><stop offset="1" stop-color="#FFD36B" stop-opacity="0"/></radialGradient>
+    <radialGradient id="gLuna" cx=".35" cy=".35" r=".8"><stop offset="0" stop-color="#F2F4F8"/><stop offset="1" stop-color="#C4CAD4"/></radialGradient>
+    <radialGradient id="gAloneL"><stop offset=".6" stop-color="#DFE3EA" stop-opacity=".28"/><stop offset="1" stop-color="#DFE3EA" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gNF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" ${st('--nf1')}/><stop offset="1" ${st('--nf2')}/></linearGradient>
+    <linearGradient id="gNB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" ${st('--nb1')}/><stop offset="1" ${st('--nb2')}/></linearGradient>
+    <linearGradient id="gTF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" ${st('--tf1')}/><stop offset="1" ${st('--tf2')}/></linearGradient>
+    <linearGradient id="gTB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" ${st('--tb1')}/><stop offset="1" ${st('--tb2')}/></linearGradient>
+    <linearGradient id="gGoc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFE3FF"/><stop offset="1" stop-color="#4FA3FF"/></linearGradient>
+    <linearGradient id="gLam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE58A"/><stop offset="1" stop-color="#FFB13D"/></linearGradient>
+  </defs></svg>`);
+
+  const CL = 'M17 46h31a10 10 0 0 0 1-20a14 14 0 0 0-27-4a12 12 0 0 0-5 24z';
+  const sole = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><circle class="a-alone" r="29" fill="url(#gAlone)"/>
+    <circle r="19" fill="url(#gSole)"/><ellipse cx="-6" cy="-7" rx="6" ry="4" fill="#fff" opacity=".35" transform="rotate(-30 -6 -7)"/></g>`;
+  let mk = 0;
+  const luna = (x, y, k) => { const id = 'lm' + (mk++); return `<g transform="translate(${x} ${y}) scale(${k})"><defs><mask id="${id}"><rect x="-40" y="-40" width="80" height="80" fill="#fff"/><circle cx="10" cy="-8" r="15" fill="#000"/></mask></defs>
+    <circle class="a-alone" r="24" fill="url(#gAloneL)"/><g mask="url(#${id})"><circle r="18" fill="url(#gLuna)"/>
+    <circle cx="-7" cy="6" r="3.6" fill="#A9B1BD"/><circle cx="-6.4" cy="6.6" r="2.6" fill="#BCC3CE"/>
+    <circle cx="-10" cy="-5" r="2.2" fill="#A9B1BD"/><circle cx="-1" cy="12" r="1.8" fill="#A9B1BD"/><circle cx="2" cy="3" r="1.3" fill="#B3BAC5"/></g></g>`; };
+  const nube = (dx, dy, k, t) => `<g class="a-nube"><g transform="translate(${dx} ${dy}) scale(${k})">
+    <path d="${CL}" fill="url(#g${t || 'N'}B)" transform="translate(-4 -4)"/><path d="${CL}" fill="url(#g${t || 'N'}F)"/>
+    <path d="M24 25a12 12 0 0 1 16-5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".55"/></g></g>`;
+  const alta = t => nube(2, -8, .95, t);
+  const riga = (x1, y1, x2, y2, w, d, o) => `<path class="a-goccia" style="animation-delay:${d}s" d="M${x1} ${y1}L${x2} ${y2}" stroke="url(#gGoc)" stroke-width="${w}" stroke-linecap="round"${o ? ` opacity="${o}"` : ''}/>`;
+  const scrosci = () => riga(20, 47, 15, 60, 4, 0) + riga(31, 48, 28, 55, 3.4, .45, .8) + riga(41, 47, 35, 62, 4, .2) + riga(51, 47, 48, 55, 3.4, .7, .8);
+  const goccia = (x, y, d) => `<path class="a-goccia" style="animation-delay:${d}s" transform="translate(${x} ${y})" d="M0 0c3 5 4.5 7.5 4.5 9.5a4.5 4.5 0 0 1-9 0c0-2 1.5-4.5 4.5-9.5z" fill="url(#gGoc)"/>`;
+  const fiocco = (x, y, s, d) => `<g class="a-fiocco" style="animation-delay:${d}s"><g transform="translate(${x} ${y}) scale(${s})" stroke="var(--fiocco)" stroke-width="2.2" stroke-linecap="round">
+    <path d="M0-5v10M-4.3-2.5l8.6 5M-4.3 2.5l8.6-5"/></g></g>`;
+  const lampo = '<path class="a-lampo" d="M35 40l-9 13h7l-3 10 11-15h-7l4-8z" fill="url(#gLam)" stroke="#E89A1E" stroke-width=".8" stroke-linejoin="round"/>';
   const D = {
-    sole: n => n ? LUNA : SOLE,
-    parz: n => (n ? '<path d="M14.2 3.6a4.6 4.6 0 0 0 5.9 5.9 5 5 0 0 1-5.9-5.9z"/>'
-                  : '<circle cx="15.5" cy="7.5" r="2.8"/><path d="M15.5 2v1.2M20.9 7.5h1.2M19.4 3.6l-.8.8"/>') +
-               '<path d="M6.5 20h9a3.5 3.5 0 0 0 .4-6.98 5 5 0 0 0-9.6 1.18A2.9 2.9 0 0 0 6.5 20z"/>',
-    nube: () => `<path d="${NUBE}"/>`,
-    nebbia: () => '<path d="M4 9h16M3 13h14M6 17h14"/>',
-    pioggia: () => `<path d="${NUBE_ALTA}"/><path d="M9 18.5l-1 2M13 18.5l-1 2M17 18.5l-1 2"/>`,
-    neve: () => `<path d="${NUBE_ALTA}"/><path d="M8.5 19.5h.01M12 21h.01M15.5 19.5h.01"/>`,
-    temporale: () => `<path d="${NUBE_ALTA}"/><path d="M12.5 15.5l-2 3.5h3l-2 3"/>`
+    sereno: () => sole(32, 32, 1), serenoN: () => luna(32, 32, 1),
+    ponu: () => sole(28, 26, .95) + nube(18, 14, .62), ponuN: () => luna(28, 26, .95) + nube(18, 14, .62),
+    nuvol: () => sole(22, 22, .75) + nube(4, 6, .92), nuvolN: () => luna(23, 22, .72) + nube(4, 6, .92),
+    coperto: () => nube(10, -8, .8, 'T') + nube(-2, 4, .95),
+    nebbia: () => nube(4, -10, .85) + '<g class="a-nube" stroke="var(--nebbia)" stroke-width="4" stroke-linecap="round"><path d="M14 50h32M22 58h30"/></g>',
+    piovig: () => alta() + [[20, 52, 0], [30, 58, .3], [38, 51, .6], [47, 57, .15]].map(p => `<circle class="a-goccia" style="animation-delay:${p[2]}s" cx="${p[0]}" cy="${p[1]}" r="2.1" fill="#8EC9FF"/>`).join(''),
+    pdeb: () => alta() + goccia(18, 46, 0) + goccia(38, 52, .5) + riga(29, 47, 27, 52, 3, .25, .55) + riga(49, 47, 47, 53, 3, .75, .55),
+    pioggia: () => alta() + scrosci(),
+    pforte: () => nube(4, -10, .95, 'T') + [16, 27, 38, 49].map((x, k) => riga(x, 46, x - 7, 62, 4, k * .22)).join('') +
+      '<g stroke="var(--fiocco)" stroke-width="2" stroke-linecap="round" opacity=".7"><path d="M6 63h6M17 63h6M28 63h6"/></g>',
+    rovesci: () => sole(20, 18, .7) + nube(6, -4, .88) + `<g transform="translate(2 -2)">${scrosci()}</g>`,
+    rovesciN: () => luna(20, 17, .66) + nube(6, -4, .88) + `<g transform="translate(2 -2)">${scrosci()}</g>`,
+    ndeb: () => alta() + fiocco(21, 54, 1, 0) + fiocco(42, 56, 1, 1.4),
+    neve: () => alta('T') + fiocco(17, 52, .9, 0) + fiocco(31, 58, 1, .8) + fiocco(45, 52, .9, 1.6) + fiocco(24, 63, .7, 2.2) + fiocco(40, 64, .7, 1.1),
+    misto: () => alta() + riga(22, 47, 17, 60, 4, 0) + riga(44, 47, 39, 60, 4, .5) + fiocco(33, 56, 1, .9),
+    temporale: () => alta('T') + lampo,
+    grandine: () => alta('T') + lampo + '<g fill="var(--fiocco)"><circle class="a-goccia" cx="16" cy="54" r="3.4"/><circle class="a-goccia" style="animation-delay:.4s" cx="50" cy="52" r="3.4"/><circle class="a-goccia" style="animation-delay:.8s" cx="46" cy="62" r="2.6"/></g>',
+    vento: () => '<g fill="none" stroke="var(--nebbia)" stroke-width="4" stroke-linecap="round"><path class="a-vento" d="M8 24h30a7 7 0 1 0-7-7"/><path class="a-vento" style="animation-delay:.4s" d="M8 36h44a7 7 0 1 1-7 7"/><path class="a-vento" style="animation-delay:.8s" d="M8 48h22a6 6 0 1 1-6 6" opacity=".75"/></g>'
   };
-  /* versione piena per il tema scuro (stile delle icone di sistema) */
-  const NP = 'M18 50h28a11 11 0 0 0 1.5-21.9A15 15 0 0 0 19 26.5 12 12 0 0 0 18 50z';
-  const nubeP = (dy = 0, scura) => `<g transform="translate(0 ${dy})"><path d="${NP}" transform="translate(4 -3)" fill="${scura ? '#5d6678' : '#AEB8C8'}"/><path d="${NP}" fill="${scura ? '#8a93a5' : '#F1F4F8'}"/></g>`;
-  const soleP = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r * 1.55}" fill="#FFC94D" opacity=".22"/><circle cx="${x}" cy="${y}" r="${r}" fill="#FFC94D"/>`;
-  const lunaP = (x, y, r) => `<path d="M${x + r * .3} ${y - r}A${r} ${r} 0 0 0 ${x + r * .3} ${y + r}A${r * 1.3} ${r * 1.3} 0 0 1 ${x + r * .3} ${y - r}z" fill="#F3F1E4"/>`;
-  const P = {
-    sole: n => n ? lunaP(30, 32, 18) : soleP(32, 32, 17),
-    parz: n => (n ? lunaP(44, 20, 11) : soleP(44, 21, 10)) + `<g transform="translate(-5 4) scale(.95)">${nubeP()}</g>`,
-    nube: () => nubeP(-4),
-    nebbia: () => '<g fill="#C9D1DD"><rect x="10" y="24" width="44" height="5" rx="2.5"/><rect x="6" y="34" width="40" height="5" rx="2.5"/><rect x="16" y="44" width="42" height="5" rx="2.5"/></g>',
-    pioggia: () => nubeP(-9) + '<g stroke="#6FB6FF" stroke-width="3.4" stroke-linecap="round"><path d="M23 51l-2 6M33 51l-2 6M43 51l-2 6"/></g>',
-    neve: () => nubeP(-9) + '<g fill="#fff"><circle cx="23" cy="54" r="2.6"/><circle cx="33" cy="58" r="2.6"/><circle cx="43" cy="54" r="2.6"/></g>',
-    temporale: () => nubeP(-9, true) + '<path d="M34 44l-7 10h6l-3 8 10-12h-6l4-6z" fill="#FFC94D"/>'
+  /* tipo: codice meteo (numero) oppure una delle vecchie categorie ('sole', 'nube', ...) */
+  const VECCHIE = {sole: 0, parz: 2, nube: 3, nebbia: 45, pioggia: 63, neve: 73, temporale: 95};
+  return (tipo, notte, raffica) => {
+    const code = typeof tipo === 'number' ? tipo : (VECCHIE[tipo] != null ? VECCHIE[tipo] : 3);
+    const k = chiaveIcona(code, notte, raffica || 0);
+    return `<svg class="ic k-${k}" viewBox="-2 -2 68 68" aria-hidden="true">${(D[k] || D.coperto)()}</svg>`;
   };
-  return (tipo, notte) =>
-    `<svg class="ic lin t-${tipo}${notte ? ' notte' : ''}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${(D[tipo] || D.nube)(notte)}</svg>` +
-    `<svg class="ic pie" viewBox="0 0 64 64" aria-hidden="true">${(P[tipo] || P.nube)(notte)}</svg>`;
 })();

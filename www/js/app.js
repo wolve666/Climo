@@ -2,11 +2,11 @@
 'use strict';
 const SETTIMANA = [{id: 'colonne', n: 'In colonne'}, {id: 'lista', n: 'In lista, con le ore'}];
 const FONTI = [{id: 'consenso', n: 'Consenso di 7 modelli'}, {id: 'italia', n: 'Modello italiano ICON-2I'}, {id: 'auto', n: 'Automatica'}];
-const STILI = [{id: 'animato', n: 'Cielo animato (tema scuro)'}, {id: 'dettagli', n: 'Più dettagli'}, {id: 'grande', n: 'Caratteri grandi'}];
+const STILI = [{id: 'animato', n: 'Cielo animato (tema scuro)'}, {id: 'dettagli', n: 'Più dettagli'}, {id: 'grande', n: 'Caratteri grandi'}, {id: 'iconeanim', n: 'Icone animate'}];
 const TEMI = [{id: 'sistema', n: 'Come il telefono'}, {id: 'chiaro', n: 'Chiaro scandinavo'}, {id: 'scuro', n: 'Scuro cinematografico'}];
 const UNITA_T = [{id: 'C', n: '°C'}, {id: 'F', n: '°F'}];
 const UNITA_V = [{id: 'kmh', n: 'km/h'}, {id: 'ms', n: 'm/s'}, {id: 'mph', n: 'mph'}];
-const CFG_BASE = () => ({v: 6, modello: 'consenso', lista: false, tema: 'sistema', unita: {t: 'C', v: 'kmh'}, stili: ['animato'],
+const CFG_BASE = () => ({v: 6, modello: 'consenso', lista: false, tema: 'sistema', unita: {t: 'C', v: 'kmh'}, stili: ['animato', 'iconeanim'],
   schede: ORDINE_BASE.map(id => ({id, on: ACCESE_BASE.includes(id)})), gps: false});
 
 let cfg = Store.get('cfg', null) || CFG_BASE();
@@ -30,6 +30,7 @@ if(cfg.v < 3){
   cfg.tema = cfg.stili.includes('scuro') ? 'scuro' : 'sistema';
   cfg.unita = {t: 'C', v: 'kmh'};
   cfg.stili = cfg.stili.filter(x => STILI.some(s => s.id === x));
+  if(!cfg.stili.includes('iconeanim')) cfg.stili.push('iconeanim');   // 0.7.3: icone animate accese di partenza
   cfg.v = 3; Store.set('cfg', cfg);
 }
 /* versione 0.4: valori rapidi e Domani accanto alle schede che li completano */
@@ -76,6 +77,7 @@ function applicaStile(){
   const s = scuro();
   document.documentElement.dataset.theme = s ? 'dark' : 'light';
   document.documentElement.classList.toggle('grande', ha('grande'));
+  document.documentElement.classList.toggle('icone-ferme', !ha('iconeanim'));
   UNITA.t = cfg.unita.t; UNITA.v = cfg.unita.v;
   Cielo.attivo(s);
   Cielo.anima(ha('animato'));
