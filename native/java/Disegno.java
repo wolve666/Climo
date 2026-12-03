@@ -35,6 +35,7 @@ class Disegno {
     private int hi;          // indice dell'ora attuale nell'elenco orario
     private float nowH;      // ora attuale con i minuti (es. 8.93)
     private int code;
+    private int oggi;        // indice di oggi nei dati giornalieri (se i dati sono di ieri sera, è 1)
     private boolean giorno;
 
     /* rende il widget in un'immagine; w e h in dp */
@@ -180,11 +181,16 @@ class Disegno {
     private void leggi(JSONObject m) throws Exception {
         cur = m.getJSONObject("current"); H = m.getJSONObject("hourly"); D = m.getJSONObject("daily");
         code = cur.getInt("weather_code"); giorno = cur.getInt("is_day") == 1;
-        String t = cur.getString("time");
-        nowH = Integer.parseInt(t.substring(11, 13)) + Integer.parseInt(t.substring(14, 16)) / 60f;
-        JSONArray ht = H.getJSONArray("time");
+        java.util.Calendar k = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+        k.setTimeInMillis(System.currentTimeMillis() + m.optLong("utc_offset_seconds", 0) * 1000L);
+        String t = String.format(Locale.US, "%04d-%02d-%02dT%02d:%02d", k.get(java.util.Calendar.YEAR), k.get(java.util.Calendar.MONTH) + 1,
+            k.get(java.util.Calendar.DAY_OF_MONTH), k.get(java.util.Calendar.HOUR_OF_DAY), k.get(java.util.Calendar.MINUTE));
+        nowH = k.get(java.util.Calendar.HOUR_OF_DAY) + k.get(java.util.Calendar.MINUTE) / 60f;
+        JSONArray ht = H.getJSONArray("time"), dt = D.getJSONArray("time");
         hi = 0;
         for (int i = 0; i < ht.length(); i++) if (ht.getString(i).substring(0, 13).compareTo(t.substring(0, 13)) >= 0) { hi = i; break; }
+        oggi = 0;
+        for (int i = 0; i < dt.length(); i++) if (dt.getString(i).equals(t.substring(0, 10))) { oggi = i; break; }
     }
 
     /* ---------- disegni ---------- */
@@ -207,7 +213,7 @@ class Disegno {
         testo(nome, w - 12 * s, 20 * s, 11 * s, col2, Paint.Align.RIGHT, false);
         testo(g(cur.getDouble("temperature_2m")), 12 * s, h - 46 * s, 46 * s, col, Paint.Align.LEFT, true);
         testo(Icone.desc(code, giorno), 14 * s, h - 28 * s, 12 * s, col, Paint.Align.LEFT, false);
-        testo("↑" + g(D.getJSONArray("temperature_2m_max").getDouble(0)) + "  ↓" + g(D.getJSONArray("temperature_2m_min").getDouble(0)),
+        testo("↑" + g(D.getJSONArray("temperature_2m_max").getDouble(oggi)) + "  ↓" + g(D.getJSONArray("temperature_2m_min").getDouble(oggi)),
             14 * s, h - 11 * s, 12 * s, col2, Paint.Align.LEFT, false);
     }
 
@@ -308,10 +314,10 @@ class Disegno {
         // livello 2: la giornata
         float y0 = 96 * s, x0 = 14 * s, x1 = w - 14 * s;
         float lineY = h - 24 * s, top = y0 + 16 * s, bot = lineY - 8 * s;
-        double lo = mn.getDouble(0), hiT = mx.getDouble(0);
+        double lo = mn.getDouble(oggi), hiT = mx.getDouble(oggi);
         if (hiT - lo < 3) { hiT += 1.5; lo -= 1.5; }
         double[] tt = new double[24];
-        for (int i = 0; i < 24 && i < T.length(); i++) tt[i] = T.getDouble(i);
+        for (int i = 0; i < 24 && oggi * 24 + i < T.length(); i++) tt[i] = T.getDouble(oggi * 24 + i);
         p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth(3.6f * s);
         float px = 0, py = 0;
         float[] ys = new float[24];
@@ -327,8 +333,8 @@ class Disegno {
         p.setStyle(Paint.Style.FILL);
         // gocce nelle ore di pioggia
         int gocce = 0; int primaPioggia = -1;
-        for (int i = 0; i < 24 && i < P.length(); i++) {
-            if (P.optInt(i, 0) >= 50) {
+        for (int i = 0; i < 24 && oggi * 24 + i < P.length(); i++) {
+            if (P.optInt(oggi * 24 + i, 0) >= 50) {
                 if (primaPioggia < 0 && i + 1 > nowH - 1) primaPioggia = i;
                 if (gocce < 8 && i >= nowH - 1) {
                     float x = x0 + i * (x1 - x0) / 23f, y = ys[i] - 13 * s;
@@ -349,7 +355,7 @@ class Disegno {
         p.setStyle(Paint.Style.STROKE);
         c.drawLine(x0, lineY, x1, lineY, p);
         p.setStyle(Paint.Style.FILL);
-        String[] se = {D.getJSONArray("sunrise").getString(0), D.getJSONArray("sunset").getString(0)};
+        String[] se = {D.getJSONArray("sunrise").getString(oggi), D.getJSONArray("sunset").getString(oggi)};
         for (String t : se) {
             float hh = Integer.parseInt(t.substring(11, 13)) + Integer.parseInt(t.substring(14, 16)) / 60f;
             float x = x0 + hh / 24f * (x1 - x0);
@@ -358,8 +364,8 @@ class Disegno {
             testo(oraDa(t), x, h - 8 * s, 11 * s, col, Paint.Align.CENTER, false);
         }
         // minima e massima sotto la linea, ai due capi
-        testo("↓" + g(mn.getDouble(0)), x0, h - 8 * s, 13 * s, 0xFFBFE3FF, Paint.Align.LEFT, false);
-        testo("↑" + g(mx.getDouble(0)), x1, h - 8 * s, 13 * s, 0xFFFFC98A, Paint.Align.RIGHT, false);
+        testo("↓" + g(mn.getDouble(oggi)), x0, h - 8 * s, 13 * s, 0xFFBFE3FF, Paint.Align.LEFT, false);
+        testo("↑" + g(mx.getDouble(oggi)), x1, h - 8 * s, 13 * s, 0xFFFFC98A, Paint.Align.RIGHT, false);
         // il puntino dell'ora attuale
         float xn = x0 + nowH / 24f * (x1 - x0);
         int i0 = Math.min(22, (int) nowH);

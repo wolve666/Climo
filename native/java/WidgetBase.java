@@ -16,6 +16,7 @@ import org.json.JSONObject;
 /* Base comune dei quattro widget: disegna l'immagine, la mette nel widget e gestisce tocco e aggiornamenti */
 public abstract class WidgetBase extends AppWidgetProvider {
     static final String AZIONE = "it.educk.climo.AGGIORNA_WIDGET";
+    static final String RIDISEGNA = "it.educk.climo.RIDISEGNA_WIDGET";
 
     abstract int tipo();
 
@@ -27,10 +28,30 @@ public abstract class WidgetBase extends AppWidgetProvider {
 
     @Override
     public void onReceive(Context c, Intent i) {
-        if (AZIONE.equals(i.getAction())) {
+        if (AZIONE.equals(i.getAction()) || RIDISEGNA.equals(i.getAction())) {
             AppWidgetManager m = AppWidgetManager.getInstance(c);
-            aggiornaAsync(c, m, m.getAppWidgetIds(new ComponentName(c, getClass())), true);
+            aggiornaAsync(c, m, m.getAppWidgetIds(new ComponentName(c, getClass())), AZIONE.equals(i.getAction()));
         } else super.onReceive(c, i);
+    }
+
+    /* prossimo ridisegno tra 10 minuti: allarme che non sveglia il telefono,
+       scatta appena lo schermo è acceso, così il puntino dell'ora è sempre al suo posto */
+    private void programma(Context c) {
+        try {
+            AppWidgetManager m = AppWidgetManager.getInstance(c);
+            android.app.AlarmManager am = (android.app.AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+            Intent i = new Intent(RIDISEGNA).setComponent(new ComponentName(c, getClass()));
+            PendingIntent pi = PendingIntent.getBroadcast(c, tipo() + 100, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            if (m.getAppWidgetIds(new ComponentName(c, getClass())).length == 0) { am.cancel(pi); return; }
+            am.set(android.app.AlarmManager.RTC, System.currentTimeMillis() + 10 * 60 * 1000L, pi);
+        } catch (Exception e) { }
+    }
+
+    @Override
+    public void onDisabled(Context c) {
+        android.app.AlarmManager am = (android.app.AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        Intent i = new Intent(RIDISEGNA).setComponent(new ComponentName(c, getClass()));
+        am.cancel(PendingIntent.getBroadcast(c, tipo() + 100, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
     }
 
     @Override
@@ -46,6 +67,7 @@ public abstract class WidgetBase extends AppWidgetProvider {
         new Thread(() -> {
             try { for (int id : ids) aggiorna(c, m, id, tipo(), forza); }
             catch (Exception e) { }
+            programma(c);
             finally { if (pr != null) pr.finish(); }
         }).start();
     }
@@ -77,6 +99,8 @@ public abstract class WidgetBase extends AppWidgetProvider {
             rv.setTextColor(R.id.ora, col);
             rv.setTextViewTextSize(R.id.data, TypedValue.COMPLEX_UNIT_DIP, 14 * s);
             rv.setTextViewTextSize(R.id.ora, TypedValue.COMPLEX_UNIT_DIP, 56 * s);
+            Intent sv = new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            rv.setOnClickPendingIntent(R.id.txt, PendingIntent.getActivity(c, 5000 + id, sv, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
             rv.setViewPadding(R.id.txt, 0, Math.round(6 * s * dens), Math.round(16 * s * dens), 0);
         }
         Intent in = new Intent(c, MainActivity.class);
