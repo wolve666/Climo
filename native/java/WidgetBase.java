@@ -67,8 +67,7 @@ public abstract class WidgetBase extends AppWidgetProvider {
         new Thread(() -> {
             try { for (int id : ids) aggiorna(c, m, id, tipo(), forza); }
             catch (Exception e) { }
-            programma(c);
-            finally { if (pr != null) pr.finish(); }
+            finally { programma(c); if (pr != null) pr.finish(); }
         }).start();
     }
 
