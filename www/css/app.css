@@ -200,13 +200,13 @@ body.carica .tb[data-azione=agg] svg{animation:gira .9s linear infinite}
 .hero .citta{font-family:var(--serif);font-size:2.4rem;line-height:1.1;margin-top:.3rem}
 .hero .desc{font-family:var(--serif);font-size:1.55rem;margin-top:.2rem}
 .hero .frase-cielo{font-size:.85rem;color:var(--fg2);margin-top:.45rem;font-weight:300}
-.hero-ic .ic{width:128px;height:128px;margin-right:-.4rem}
+.hero-ic .ic{width:168px;height:168px;margin-right:-62px;margin-top:-1.5rem}
 [data-theme=light] .hero .temp{font-family:var(--serif);font-weight:400;color:#2F3A4B;font-size:6.2rem;letter-spacing:-.02em}
 [data-theme=light] .hero .citta{display:none}
 [data-theme=light] .hero .desc{color:#2F3A4B;font-size:1.75rem}
 [data-theme=dark] .hero .temp{text-shadow:0 0 28px rgba(170,195,255,.45)}
 [data-theme=dark] .hero .desc{font-style:italic;color:#B9B4FF}
-[data-theme=dark] .hero-ic .ic{filter:drop-shadow(0 0 18px rgba(170,200,255,.45))}
+
 [data-theme=dark] .hero.h-notte .hero-ic{opacity:.95}
 
 /* valori rapidi */
@@ -366,3 +366,5 @@ body.sposto .mod:not(.sollevata){opacity:.75}
 @keyframes ic-fiocca{0%{transform:translate(0,-5px);opacity:0}20%{opacity:1}50%{transform:translate(1.5px,0)}100%{transform:translate(-1px,6px);opacity:0}}
 @keyframes ic-lampo{0%,86%,100%{opacity:1}88%{opacity:.15}90%{opacity:1}92%{opacity:.3}}
 @keyframes ic-soffia{to{stroke-dashoffset:-74}}
+
+.pagina{overflow-x:hidden}

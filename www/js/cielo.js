@@ -52,10 +52,10 @@ const Cielo = (() => {
   let tinta = '';
   function prepara(){
     tinta = fogli();
-    const n = {sole: 2, parz: 5, nube: 10, nebbia: 6, pioggia: 10, neve: 8, temporale: 11}[tipo];
+    const n = {sole: 0, parz: 3, nube: 10, nebbia: 6, pioggia: 10, neve: 8, temporale: 11}[tipo];
     nuvole = [];
     for(let k = 0; k < n; k++) nuvole.push({x: Math.random() * (W + 300) - 300, y: -30 + Math.random() * H * .42,
-      s: .55 + Math.random() * 1.2, v: .06 + Math.random() * .16, f: k % 4, a: .5 + Math.random() * .4});
+      s: .55 + Math.random() * 1.2, v: .06 + Math.random() * .16, f: k % 4, a: (tipo === 'parz' ? .25 : .5) + Math.random() * .4});
     parti = [];
     const p = tipo === 'pioggia' ? 220 : tipo === 'temporale' ? 260 : tipo === 'neve' ? 120 : 0;
     const stelle = fase === 'notte' && (tipo === 'sole' || tipo === 'parz') ? 120 : 0;
@@ -78,19 +78,13 @@ const Cielo = (() => {
   function disegna(){
     sfondo();
     const sereno = tipo === 'sole' || tipo === 'parz';
-    if(fase === 'giorno' && sereno) alone(W * .78, H * .1, W * .65, '255,246,215', tipo === 'sole' ? .95 : .7);
+    if(fase === 'giorno' && sereno) alone(W * 1.02, Math.min(H * .2, 230), W * .7, '255,240,200', tipo === 'sole' ? .55 : .35);
     if(fase === 'alba' || fase === 'tramonto') alone(W * (fase === 'alba' ? .25 : .7), H * .95, W * 1.1, '255,200,140', sereno ? .7 : .35);
     if(fase === 'notte' && sereno){
       parti.forEach(s => { if(!s.st) return;
         c.fillStyle = `rgba(255,255,255,${(.2 + .6 * Math.abs(Math.sin(t / 80 + s.p))) * s.z})`;
         c.beginPath(); c.arc(s.x, s.y * .6, s.z * .9, 0, 7); c.fill(); });
-      alone(W * .78, H * .12, W * .3, '225,232,255', .95);
-      const mx = W * .8, my = H * .1, mr = Math.max(14, W * .065);
-      const g = c.createRadialGradient(mx - mr * .35, my - mr * .35, mr * .1, mx, my, mr);
-      g.addColorStop(0, '#fbfaf4'); g.addColorStop(1, '#c9d0de');
-      c.fillStyle = g; c.beginPath(); c.arc(mx, my, mr, 0, 7); c.fill();
-      c.fillStyle = 'rgba(140,150,172,.28)';
-      [[-.3, -.1, .22], [.25, .2, .16], [.05, .45, .12], [.35, -.35, .1]].forEach(([dx, dy, r]) => { c.beginPath(); c.arc(mx + dx * mr, my + dy * mr, r * mr, 0, 7); c.fill(); });
+      alone(W * 1.02, Math.min(H * .2, 230), W * .5, '215,225,255', .35);   // la luna è l'icona grande: qui solo il suo chiarore
     }
     nuvole.forEach(n => {
       if(vivo) n.x += n.v; if(n.x > W + 40) n.x = -320 * n.s;

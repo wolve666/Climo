@@ -42,7 +42,7 @@ const IC = (() => {
 
   const CL = 'M17 46h31a10 10 0 0 0 1-20a14 14 0 0 0-27-4a12 12 0 0 0-5 24z';
   const sole = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><circle class="a-alone" r="29" fill="url(#gAlone)"/>
-    <circle r="19" fill="url(#gSole)"/><ellipse cx="-6" cy="-7" rx="6" ry="4" fill="#fff" opacity=".35" transform="rotate(-30 -6 -7)"/></g>`;
+    <circle r="19" fill="url(#gSole)"/></g>`;
   let mk = 0;
   const luna = (x, y, k) => { const id = 'lm' + (mk++); return `<g transform="translate(${x} ${y}) scale(${k})"><defs><mask id="${id}"><rect x="-40" y="-40" width="80" height="80" fill="#fff"/><circle cx="10" cy="-8" r="15" fill="#000"/></mask></defs>
     <circle class="a-alone" r="24" fill="url(#gAloneL)"/><g mask="url(#${id})"><circle r="18" fill="url(#gLuna)"/>
