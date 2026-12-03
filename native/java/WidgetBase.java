@@ -98,7 +98,10 @@ public abstract class WidgetBase extends AppWidgetProvider {
             rv.setTextColor(R.id.ora, col);
             rv.setTextViewTextSize(R.id.data, TypedValue.COMPLEX_UNIT_DIP, 14 * s);
             rv.setTextViewTextSize(R.id.ora, TypedValue.COMPLEX_UNIT_DIP, 56 * s);
-            Intent sv = new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            /* app Orologio: prima quella Samsung, poi quella standard di Android */
+            Intent sv = c.getPackageManager().getLaunchIntentForPackage("com.sec.android.app.clockpackage");
+            if (sv == null) sv = new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS);
+            sv.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             rv.setOnClickPendingIntent(R.id.txt, PendingIntent.getActivity(c, 5000 + id, sv, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
             rv.setViewPadding(R.id.txt, 0, Math.round(6 * s * dens), Math.round(16 * s * dens), 0);
         }
