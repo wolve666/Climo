@@ -6,6 +6,7 @@ perm = ('<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATIO
         '    <uses-feature android:name="android.hardware.location.gps" android:required="false" />\n'
         '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n'
         '    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />\n'
+        '    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\n'
         '    <queries><intent><action android:name="android.intent.action.SHOW_ALARMS" /></intent><package android:name="com.sec.android.app.clockpackage" /></queries>\n')
 if 'ACCESS_COARSE_LOCATION' not in s:
     s = s.replace('<application', perm + '    <application', 1)
@@ -20,6 +21,7 @@ widget = (ricevitore('ProvAdesso', 'widget_adesso', 'Climo · Adesso')
           + ricevitore('ProvOre', 'widget_ore', 'Climo · Ora per ora')
           + ricevitore('ProvGiorni', 'widget_giorni', 'Climo · Prossimi giorni')
           + ricevitore('ProvOrologio', 'widget_orologio', 'Climo · Orologio')
+          + '        <service android:name=".WidgetLavoro" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />\n'
           + '        <activity android:name=".WidgetConfig" android:exported="true" android:theme="@android:style/Theme.Material.Light.Dialog">\n'
             '            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>\n'
             '        </activity>\n')

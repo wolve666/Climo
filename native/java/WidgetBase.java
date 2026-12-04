@@ -21,7 +21,7 @@ public abstract class WidgetBase extends AppWidgetProvider {
     abstract int tipo();
 
     @Override
-    public void onUpdate(Context c, AppWidgetManager m, int[] ids) { aggiornaAsync(c, m, ids, false); }
+    public void onUpdate(Context c, AppWidgetManager m, int[] ids) { WidgetLavoro.programma(c); aggiornaAsync(c, m, ids, false); }
 
     @Override
     public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { aggiornaAsync(c, m, new int[]{id}, false); }

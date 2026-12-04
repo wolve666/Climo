@@ -163,6 +163,7 @@ public class MeteoPlugin extends Plugin {
     @PluginMethod
     public void aggiornaWidget(PluginCall call) {
         android.content.Context c = getContext();
+        WidgetLavoro.programma(c);
         Class<?>[] tutti = {ProvAdesso.class, ProvOre.class, ProvGiorni.class, ProvOrologio.class};
         for (Class<?> k : tutti) {
             Intent i = new Intent(WidgetBase.AZIONE);

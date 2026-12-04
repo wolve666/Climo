@@ -13,6 +13,7 @@ let cfg = Store.get('cfg', null) || CFG_BASE();
 let citta = Store.get('citta', []);
 let gpsPos = Store.get('gps', null);   // ultima posizione nota {lat, lon, nome}
 let pagCorr = 0;
+const pagIniziale = () => { const id = Store.get('pagina-id', null), k = pagine().findIndex(p => p.id === id); return k < 0 ? 0 : k; };
 
 /* versione 0.2: grafica nuova, accendo le schede nuove una volta sola */
 if(!cfg.v){
@@ -158,6 +159,7 @@ $('#pagine').addEventListener('scroll', () => {
   const k = Math.round($('#pagine').scrollLeft / w);
   if(k !== pagCorr){
     pagCorr = k;
+    if(pagine()[k]) Store.set('pagina-id', pagine()[k].id);
     $$('#punti button').forEach(b => b.classList.toggle('on', +b.dataset.k === k));
     cielo();
   }
@@ -515,12 +517,19 @@ function sincronizzaWidget(){
   const l = pagine().filter(p => p.lat != null).map(p => ({id: p.id, nome: p.nome, lat: p.lat, lon: p.lon}));
   NAT.salvaCitta({citta: JSON.stringify(l)}).then(() => NAT.aggiornaWidget()).catch(() => {});
 }
+function vaiA(k){
+  pagCorr = k; const pg = $('#pagine');
+  pg.style.scrollBehavior = 'auto'; pg.scrollLeft = k * pg.clientWidth;
+  $$('#punti button').forEach(b => b.classList.toggle('on', +b.dataset.k === k));
+  if(pagine()[k]) Store.set('pagina-id', pagine()[k].id);
+  cielo();
+}
 function apriDaWidget(){
   if(!NAT || !NAT.apertura) return;
   NAT.apertura().then(r => {
     if(!r || !r.citta) return;
     const k = pagine().findIndex(p => p.id === r.citta);
-    if(k >= 0){ while(Nav.stack.length) Nav.back(); $('#pagine').scrollTo({left: k * $('#pagine').clientWidth, behavior: 'smooth'}); }
+    if(k >= 0 && k !== pagCorr){ while(Nav.stack.length) Nav.back(); vaiA(k); }
   }).catch(() => {});
 }
 if(CAP.App) CAP.App.addListener('appStateChange', e => { if(e.isActive) apriDaWidget(); });
@@ -532,10 +541,16 @@ $$('.indietro').forEach(b => b.innerHTML = ui('indietro'));
 mostraVersione();
 applicaStile();
 leggiTemaSistema();
-if(Store.get('pronto', false)){ disegnaHome(); aggiorna(false); }
+if(Store.get('pronto', false)){
+  pagCorr = pagIniziale();
+  const parti = () => { disegnaHome(); aggiorna(false); };
+  if(NAT && NAT.apertura) Promise.race([NAT.apertura(), new Promise(r => setTimeout(() => r(null), 400))])
+    .then(r => { const k = r && r.citta ? pagine().findIndex(p => p.id === r.citta) : -1; if(k >= 0){ pagCorr = k; Store.set('pagina-id', r.citta); } parti(); })
+    .catch(parti);
+  else parti();
+}
 else apriSetup(true);
 sincronizzaWidget();
-apriDaWidget();
 setTimeout(() => verifica(false), 2500);
 let ultimoControllo = Date.now();
 document.addEventListener('visibilitychange', () => {
