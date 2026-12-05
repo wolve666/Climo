@@ -182,4 +182,26 @@ public class MeteoPlugin extends Plugin {
         if (id != null && !id.isEmpty()) { r.put("citta", id); i.removeExtra("citta"); }
         call.resolve(r);
     }
+
+    /* stato dei widget: ultimo ridisegno e se Android limita l'app in background */
+    @PluginMethod
+    public void statoWidget(PluginCall call) {
+        android.content.Context c = getContext();
+        JSObject r = new JSObject();
+        r.put("ultimo", WidgetDati.pref(c).getLong("ultimo", 0));
+        android.os.PowerManager pm = (android.os.PowerManager) c.getSystemService(android.content.Context.POWER_SERVICE);
+        r.put("libero", pm != null && pm.isIgnoringBatteryOptimizations(c.getPackageName()));
+        call.resolve(r);
+    }
+
+    /* apre la pagina dell'app nelle impostazioni di Android (Batteria -> Senza restrizioni) */
+    @PluginMethod
+    public void apriBatteria(PluginCall call) {
+        try {
+            Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName()));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+        } catch (Exception e) { }
+        call.resolve();
+    }
 }

@@ -388,7 +388,7 @@ class Disegno {
         String[] se = {D.getJSONArray("sunrise").getString(oggi), D.getJSONArray("sunset").getString(oggi)};
         for (String t : se) {
             float hh = Integer.parseInt(t.substring(11, 13)) + Integer.parseInt(t.substring(14, 16)) / 60f;
-            float x = x0 + hh / 24f * (x1 - x0);
+            float x = x0 + Math.min(23f, hh) / 23f * (x1 - x0);
             p.setColor(Icone.GIALLO);
             c.drawCircle(x, lineY, 3.6f * s, p);
             testo(oraDa(t), x, h - 8 * s, 11 * s, col, Paint.Align.CENTER, false);
@@ -397,13 +397,15 @@ class Disegno {
         testo("↓" + g(mn.getDouble(oggi)), x0, h - 8 * s, 13 * s, 0xFFBFE3FF, Paint.Align.LEFT, false);
         testo("↑" + g(mx.getDouble(oggi)), x1, h - 8 * s, 13 * s, 0xFFFFC98A, Paint.Align.RIGHT, false);
         // il puntino dell'ora attuale
-        float xn = x0 + nowH / 24f * (x1 - x0);
-        int i0 = Math.min(22, (int) nowH);
-        float yn = ys[i0] + (ys[i0 + 1] - ys[i0]) * (nowH - i0);
-        p.setColor(ColorUtils.setAlphaComponent(0xFFFFFFFF, 90));
-        c.drawCircle(xn, yn, 7.2f * s, p);
+        /* stessa scala della curva: l'ora i sta a i/23 della larghezza */
+        float hn = Math.min(23f, nowH);
+        float xn = x0 + hn / 23f * (x1 - x0);
+        int i0 = Math.min(22, (int) hn);
+        float yn = ys[i0] + (ys[i0 + 1] - ys[i0]) * (hn - i0);
+        p.setColor(ColorUtils.setAlphaComponent(0xFFFFFFFF, 80));
+        c.drawCircle(xn, yn, 10f * s, p);
         p.setColor(0xFFFFFFFF);
-        c.drawCircle(xn, yn, 4.2f * s, p);
-        testo("Ora", xn, yn - 12 * s, 11 * s, col, Paint.Align.CENTER, false);
+        c.drawCircle(xn, yn, 6f * s, p);
+        testo("Ora", xn, yn - 15 * s, 11 * s, col, Paint.Align.CENTER, false);
     }
 }

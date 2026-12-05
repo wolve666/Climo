@@ -368,3 +368,4 @@ body.sposto .mod:not(.sollevata){opacity:.75}
 @keyframes ic-soffia{to{stroke-dashoffset:-74}}
 
 .pagina{overflow-x:hidden}
+.voce.avviso small{color:var(--dang)}

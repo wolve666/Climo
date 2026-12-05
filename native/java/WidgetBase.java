@@ -43,7 +43,7 @@ public abstract class WidgetBase extends AppWidgetProvider {
             Intent i = new Intent(RIDISEGNA).setComponent(new ComponentName(c, getClass()));
             PendingIntent pi = PendingIntent.getBroadcast(c, tipo() + 100, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             if (m.getAppWidgetIds(new ComponentName(c, getClass())).length == 0) { am.cancel(pi); return; }
-            am.set(android.app.AlarmManager.RTC, System.currentTimeMillis() + 10 * 60 * 1000L, pi);
+            am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 15 * 60 * 1000L, pi);
         } catch (Exception e) { }
     }
 
@@ -110,6 +110,7 @@ public abstract class WidgetBase extends AppWidgetProvider {
         in.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         rv.setOnClickPendingIntent(R.id.root, PendingIntent.getActivity(c, id, in, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         m.updateAppWidget(id, rv);
+        WidgetDati.pref(c).edit().putLong("ultimo", System.currentTimeMillis()).apply();
     }
 
     private static Bitmap messaggio(Context c, float w, float h, String testo) {

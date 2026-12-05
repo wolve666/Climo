@@ -534,6 +534,21 @@ function apriDaWidget(){
 }
 if(CAP.App) CAP.App.addListener('appStateChange', e => { if(e.isActive) apriDaWidget(); });
 
+/* stato dei widget nelle impostazioni: se Samsung blocca l'app, i widget restano fermi */
+function statoWidget(){
+  if(!NAT || !NAT.statoWidget) return;
+  NAT.statoWidget().then(r => {
+    if(!r.ultimo) return;
+    const b = $('#b-widget'); b.hidden = false;
+    const ore = new Date(r.ultimo).toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'});
+    $('#imp-widget').textContent = r.libero ? `Aggiornati alle ${ore} · aggiornamento automatico attivo`
+      : `Aggiornati alle ${ore} · il risparmio batteria li blocca: tocca e scegli Batteria → Senza restrizioni`;
+    b.classList.toggle('avviso', !r.libero);
+  }).catch(() => {});
+}
+$('#b-widget').onclick = () => { if(NAT && NAT.apriBatteria) NAT.apriBatteria(); };
+Nav.onOpen['s-imp'] = statoWidget;
+
 /* ---------- avvio ---------- */
 document.title = NOME_APP;
 $$('[data-ui]').forEach(x => { x.innerHTML = ui(x.dataset.ui); });
