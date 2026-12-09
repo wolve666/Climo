@@ -199,6 +199,17 @@ class Disegno {
     private void leggi(JSONObject m) throws Exception {
         cur = m.getJSONObject("current"); H = m.getJSONObject("hourly"); D = m.getJSONObject("daily");
         code = cur.getInt("weather_code"); giorno = cur.getInt("is_day") == 1;
+        /* se nel quarto d'ora attuale piove o nevica, l'icona non resta "nuvoloso" */
+        JSONObject q = m.optJSONObject("minutely_15");
+        if (q != null && code < 51) {
+            JSONArray pq = q.optJSONArray("precipitation");
+            double mm = 0;
+            if (pq != null) for (int i = 0; i < Math.min(2, pq.length()); i++) mm = Math.max(mm, pq.optDouble(i, 0));
+            if (mm >= 0.1) {
+                boolean neve = cur.optDouble("temperature_2m", 5) <= 1;
+                code = neve ? (mm >= 1 ? 73 : 71) : (mm >= 1.5 ? 65 : mm >= 0.5 ? 63 : 61);
+            }
+        }
         java.util.Calendar k = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
         k.setTimeInMillis(System.currentTimeMillis() + m.optLong("utc_offset_seconds", 0) * 1000L);
         String t = String.format(Locale.US, "%04d-%02d-%02dT%02d:%02d", k.get(java.util.Calendar.YEAR), k.get(java.util.Calendar.MONTH) + 1,

@@ -12,6 +12,18 @@ const WMO = {
   85:['Rovesci di neve','neve'], 86:['Forti rovesci di neve','neve'],
   95:['Temporale','temporale'], 96:['Temporale con grandine','temporale'], 99:['Temporale con grandine forte','temporale']
 };
+/* se nel quarto d'ora attuale cade pioggia o neve, il "tempo di adesso" non può essere solo nuvoloso */
+function correggiAdesso(out, f){
+  try{
+    const m = (f && f.minutely_15) || out.minutely_15, c = out.current; if(!m || !c || c.weather_code >= 51) return;
+    const t = c.time.slice(0, 16); let k = m.time.findIndex(x => x >= t); if(k < 0) return;
+    if(k > 0 && m.time[k] > t) k--;
+    const mm = Math.max(m.precipitation[k] || 0, m.precipitation[k + 1] || 0);
+    if(mm < .1) return;
+    const neve = c.temperature_2m != null && c.temperature_2m <= 1;
+    c.weather_code = neve ? (mm >= 1 ? 73 : 71) : (mm >= 1.5 ? 65 : mm >= .5 ? 63 : 61);
+  }catch(e){}
+}
 const wmo = c => (WMO[c] || ['—', 'nube']).concat(c);   // [descrizione, categoria, codice]
 
 const Meteo = (() => {
@@ -67,6 +79,7 @@ const Meteo = (() => {
       const ritaglia = (o, n) => { const r = {}; Object.keys(o).forEach(k => { r[k] = Array.isArray(o[k]) ? o[k].slice(0, n) : o[k]; }); return r; };
       out.passato = {daily: ritaglia(p.daily, 2), hourly: ritaglia(p.hourly, 48)};
     }
+    correggiAdesso(out, f);
     return {t: Date.now(), fc: out, aq: a};
   }
 

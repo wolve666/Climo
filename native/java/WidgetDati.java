@@ -78,7 +78,7 @@ class WidgetDati {
                 + "&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_gusts_10m"
                 + "&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,is_day"
                 + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset"
-                + "&forecast_days=7&wind_speed_unit=kmh", ct.lat, ct.lon);
+                + "&minutely_15=precipitation&forecast_minutely_15=4&forecast_days=7&wind_speed_unit=kmh", ct.lat, ct.lon);
             h = (HttpURLConnection) new URL(u).openConnection();
             h.setConnectTimeout(12000);
             h.setReadTimeout(15000);
