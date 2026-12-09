@@ -241,7 +241,8 @@ class Disegno {
         double raf = cur.optDouble("wind_gusts_10m", 0);
         java.util.List<Icone.Forma> fs = new java.util.ArrayList<>();
         Icone.forme = fs;
-        Icone.disegna(c, code, giorno, raf, 30 * s, 24 * s, 108 * s, chiaroBg);
+        if (Icone.chiave(code, raf) == Icone.SERENO) Icone.disegna(c, code, giorno, raf, 28 * s, 22 * s, 140 * s, chiaroBg);
+        else Icone.disegna(c, code, giorno, raf, 42 * s, 32 * s, 140 * s, chiaroBg);
         Icone.forme = null;
         testo(nome, w - 12 * s, h - 11 * s, 11 * s, col2, Paint.Align.RIGHT, false);
         String tg = g(cur.getDouble("temperature_2m"));
@@ -335,12 +336,16 @@ class Disegno {
         double raf = cur.optDouble("wind_gusts_10m", 0);
         java.util.List<Icone.Forma> fs = new java.util.ArrayList<>();
         Icone.forme = fs;
-        Icone.disegna(c, code, giorno, raf, 36 * s, 18 * s, 115 * s, chiaroBg);
+        boolean astro = Icone.chiave(code, raf) == Icone.SERENO;
+        if (astro) Icone.disegna(c, code, giorno, raf, 34 * s, 16 * s, 150 * s, chiaroBg);
+        else Icone.disegna(c, code, giorno, raf, 50 * s, 30 * s, 150 * s, chiaroBg);
         Icone.forme = null;
         String tg = g(cur.getDouble("temperature_2m"));
         testo(tg, 56 * s, 66 * s, 56 * s, col, Paint.Align.LEFT, true);
         tinta(fs, tg, 56 * s, 66 * s, 56 * s, true);
-        testo(Icone.desc(code, giorno, raf), 60 * s, 84 * s, 13 * s, col, Paint.Align.LEFT, false);
+        String ds = Icone.desc(code, giorno, raf);
+        testo(ds, 60 * s, 84 * s, 13 * s, col, Paint.Align.LEFT, false);
+        tinta(fs, ds, 60 * s, 84 * s, 13 * s, false);
         if (op.sveglia) {
             try {
                 AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
