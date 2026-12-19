@@ -148,6 +148,7 @@ class Icone {
         Path q = in(q64);
         RectF b = new RectF(); q.computeBounds(b, true);
         p.setStyle(Paint.Style.FILL);
+        p.setColor(0xFFFFFFFF);   // opaca: la sfumatura non deve ereditare la trasparenza del colore precedente
         p.setShader(new android.graphics.LinearGradient(0, b.top, 0, b.bottom, alto, basso, android.graphics.Shader.TileMode.CLAMP));
         c.drawPath(q, p);
         p.setShader(null);
@@ -176,6 +177,7 @@ class Icone {
             Path sc = in(s);
             float[] cc = {x - 5 * k, y - 6 * k}; M.mapPoints(cc);
             p.setStyle(Paint.Style.FILL);
+            p.setColor(0xFFFFFFFF);
             p.setShader(new android.graphics.RadialGradient(cc[0], cc[1], M.mapRadius(23 * k),
                 new int[]{0xFFFFF6C9, 0xFFFFC94D, 0xFFFF8F3D}, new float[]{0, .5f, 1}, android.graphics.Shader.TileMode.CLAMP));
             c.drawPath(sc, p);
