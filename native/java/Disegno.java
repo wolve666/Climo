@@ -242,7 +242,7 @@ class Disegno {
         java.util.List<Icone.Forma> fs = new java.util.ArrayList<>();
         Icone.forme = fs;
         if (Icone.chiave(code, raf) == Icone.SERENO) Icone.disegna(c, code, giorno, raf, 28 * s, 22 * s, 140 * s, chiaroBg);
-        else Icone.disegna(c, code, giorno, raf, 42 * s, 32 * s, 140 * s, chiaroBg);
+        else Icone.disegna(c, code, giorno, raf, 44 * s, 54 * s, 120 * s, chiaroBg);
         Icone.forme = null;
         testo(nome, w - 12 * s, h - 11 * s, 11 * s, col2, Paint.Align.RIGHT, false);
         String tg = g(cur.getDouble("temperature_2m"));
@@ -338,7 +338,7 @@ class Disegno {
         Icone.forme = fs;
         boolean astro = Icone.chiave(code, raf) == Icone.SERENO;
         if (astro) Icone.disegna(c, code, giorno, raf, 34 * s, 16 * s, 150 * s, chiaroBg);
-        else Icone.disegna(c, code, giorno, raf, 50 * s, 30 * s, 150 * s, chiaroBg);
+        else Icone.disegna(c, code, giorno, raf, 54 * s, 57 * s, 130 * s, chiaroBg);   // nuvole intere dentro il widget
         Icone.forme = null;
         String tg = g(cur.getDouble("temperature_2m"));
         testo(tg, 56 * s, 66 * s, 56 * s, col, Paint.Align.LEFT, true);
