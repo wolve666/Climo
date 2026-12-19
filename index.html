@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="it" data-theme="light">
+<head>
+<meta charset="utf-8">
+<script>
+// versione dell'app: si alza a ogni aggiornamento (la usa anche la compilazione su GitHub)
+var APPV = '0.8.1';
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Climo</title>
+<meta name="theme-color" content="#0F1115">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="cielo" aria-hidden="true"><canvas id="cielo-cv"></canvas></div>
+
+<!-- schermata principale -->
+<div id="home">
+  <main id="pagine"></main>
+  <nav id="punti" aria-label="Città"></nav>
+  <nav id="tabbar" aria-label="Sezioni">
+    <button class="on" data-azione="oggi"><span data-ui="meteo"></span>Oggi</button>
+    <button data-azione="settimana"><span data-ui="cal"></span>Settimana</button>
+    <button data-azione="citta"><span data-ui="pin"></span>Città</button>
+    <button data-azione="imp"><span data-ui="impost"></span>Impostazioni</button>
+  </nav>
+</div>
+
+<!-- configurazione iniziale -->
+<section class="scr" id="s-setup">
+  <header class="bar"><button class="ico indietro" aria-label="Indietro"></button><h2>Benvenuta</h2></header>
+  <div class="corpo">
+    <p class="hint">Scegli come vuoi l'app. Puoi cambiare tutto quando vuoi dalle impostazioni.</p>
+    <h3>Tema</h3>
+    <div class="chips" id="setup-tema"></div>
+    <h3>Stile</h3>
+    <div class="chips" id="setup-stili"></div>
+    <h3>Cosa mostrare</h3>
+    <div class="chips" id="setup-schede"></div>
+    <h3>Città</h3>
+    <button class="btn" id="setup-gps"></button>
+    <div class="cerca"><input id="setup-q" type="search" placeholder="Cerca una città" autocomplete="off"></div>
+    <ul class="lista" id="setup-ris"></ul>
+    <ul class="lista" id="setup-citta"></ul>
+    <p class="err" id="setup-err"></p>
+    <button class="btn primario largo" id="setup-ok">Inizia</button>
+  </div>
+</section>
+
+<!-- impostazioni -->
+<section class="scr" id="s-imp">
+  <header class="bar"><button class="ico indietro" aria-label="Indietro"></button><h2>Impostazioni</h2></header>
+  <div class="corpo">
+    <button class="voce" id="b-aggiorna">Aggiorna ora<small>Riscarica le previsioni di tutte le città</small></button>
+    <button class="voce" data-apri="s-citta">Città<small>Aggiungi, ordina, posizione attuale</small></button>
+    <button class="voce" data-apri="s-schede">Schede<small>Cosa mostrare e in che ordine</small></button>
+    <button class="voce" data-apri="s-stile">Stile e unità<small>Tema chiaro, scuro o del telefono, animazioni, °C/°F, vento</small></button>
+    <button class="voce" id="b-widget" hidden>Widget<small id="imp-widget"></small></button>
+    <button class="voce" data-apri="s-info">App e aggiornamenti<small id="imp-ver"></small></button>
+    <button class="voce" id="b-rifai">Rifai la configurazione iniziale<small>Riparte dalla scelta di stile e schede</small></button>
+  </div>
+</section>
+
+<section class="scr" id="s-citta">
+  <header class="bar"><button class="ico indietro" aria-label="Indietro"></button><h2>Città</h2></header>
+  <div class="corpo">
+    <label class="sw"><span>Usa la mia posizione<small>Una scheda che segue dove ti trovi</small></span><input type="checkbox" id="gps-on"></label>
+    <div class="cerca"><input id="citta-q" type="search" placeholder="Aggiungi una città" autocomplete="off"></div>
+    <ul class="lista" id="citta-ris"></ul>
+    <h3>Le tue città</h3>
+    <ul class="lista" id="citta-lista"></ul>
+  </div>
+</section>
+
+<section class="scr" id="s-schede">
+  <header class="bar"><button class="ico indietro" aria-label="Indietro"></button><h2>Schede</h2></header>
+  <div class="corpo">
+    <p class="hint">Accendi le schede che vuoi vedere e spostale con le frecce.</p>
+    <ul class="lista" id="schede-lista"></ul>
+  </div>
+</section>
+
+<section class="scr" id="s-stile">
+  <header class="bar"><button class="ico indietro" aria-label="Indietro"></button><h2>Stile</h2></header>
+  <div class="corpo">
+    <h3>Tema</h3>
+    <div class="chips" id="stile-tema"></div>
+    <h3>Aspetto <small style="font-weight:400">(puoi sceglierne più di uno)</small></h3>
+    <div class="chips" id="stile-chips"></div>
+    <h3>Prossimi giorni</h3>
+    <div class="chips" id="stile-sett"></div>
+    <h3>Fonte delle previsioni</h3>
+    <div class="chips" id="stile-fonte"></div>
+    <p class="hint piccolo" style="margin-top:.5rem">Consenso: 7 modelli (anche a intelligenza artificiale) votano, vince la previsione più probabile; la pioggia viene da 115 scenari. Modello italiano: ICON-2I (ItaliaMeteo, 2 km) per i primi 3 giorni. Automatica: la scelta di Open-Meteo.</p>
+    <h3>Temperatura</h3>
+    <div class="chips" id="stile-ut"></div>
+    <h3>Vento</h3>
+    <div class="chips" id="stile-uv"></div>
+  </div>
+</section>
+
+<section class="scr" id="s-info">
+  <header class="bar"><button class="ico indietro" aria-label="Indietro"></button><h2>App e aggiornamenti</h2></header>
+  <div class="corpo">
+    <p class="hint">Versione installata: <b id="info-ver"></b></p>
+    <button class="btn primario largo" id="b-verifica">Verifica aggiornamenti</button>
+    <button class="btn largo" id="b-scarica">Scarica l'app (link da condividere)</button>
+    <p class="hint piccolo">Dati meteo: Open-Meteo.com (CC BY 4.0). Nessun account, nessun tracciamento: città e impostazioni restano sul telefono.</p>
+  </div>
+</section>
+
+<!-- finestra aggiornamento -->
+<section class="scr modale" id="s-upd">
+  <div class="finestra">
+    <h2 id="upd-tit">Nuova versione</h2>
+    <p class="hint" id="upd-note"></p>
+    <div class="barra-upd" id="upd-barra" hidden><i id="upd-pieno"></i></div>
+    <p class="hint" id="upd-stato"></p>
+    <div class="riga">
+      <button class="btn" id="upd-dopo">Dopo</button>
+      <button class="btn primario" id="upd-vai">Aggiorna</button>
+    </div>
+  </div>
+</section>
+
+<!-- finestra ora per ora di un giorno -->
+<section class="scr modale foglio" id="s-ore">
+  <div class="finestra">
+    <div class="ore-barra">
+      <button class="tb" id="ore-chiudi" aria-label="Indietro"></button>
+      <div class="ore-tit"><h2 id="ore-tit"></h2><span id="ore-sub"></span></div>
+      <button class="tb" id="ore-prec" aria-label="Giorno prima"></button>
+      <button class="tb" id="ore-succ" aria-label="Giorno dopo"></button>
+    </div>
+    <div id="ore-sintesi"></div>
+    <div class="ore-lista" id="ore-lista"></div>
+  </div>
+</section>
+
+<div id="toast" role="status"></div>
+
+<script src="js/base.js"></script>
+<script src="js/icone.js"></script>
+<script src="js/cielo.js"></script>
+<script src="js/consenso.js"></script>
+<script src="js/meteo.js"></script>
+<script src="js/schede.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
