@@ -126,7 +126,7 @@ function disegnaCorpo(p, el){
   let n = 0;
   return '<div class="griglia">' + accese.map(s => {
     let h = '';
-    try{ h = SCHEDE[s.id].disegna(ctx); }catch(e){ h = ''; }
+    try{ h = SCHEDE[s.id].disegna(ctx); }catch(e){ console.warn('Scheda', s.id, e); h = '<div class="card"><p class="vuota">Questa scheda non è disponibile con i dati di ora.</p></div>'; }
     if(!h) return '';
     const largo = /^<div class="[^"]*\blargo\b/.test(h);
     return `<div class="mod${largo ? ' largo' : ''}${entra ? ' entra' : ''}" data-scheda="${s.id}"${entra ? ` style="animation-delay:${(n++ * .06).toFixed(2)}s"` : ''}>${h}</div>`;
