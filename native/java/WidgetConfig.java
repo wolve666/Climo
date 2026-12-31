@@ -29,6 +29,9 @@ public class WidgetConfig extends Activity {
     private SeekBar bSfondo, bCornice;
     private CheckBox cSveglia;
     private TextView tSfondo, tCornice;
+    private android.widget.ImageView vista;
+    private float pw, ph;                 // misura dell'anteprima, in dp
+    private String scaricate = " ";       // città già richieste in questa apertura
 
     private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
@@ -64,6 +67,21 @@ public class WidgetConfig extends Activity {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(dp(20), dp(12), dp(20), dp(20));
+
+        /* anteprima su uno sfondo metà scuro e metà chiaro, per giudicare la trasparenza su ogni sfondo */
+        float[][] mis = {{165, 180}, {330, 172}, {330, 250}, {330, 172}};
+        float posto = getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density - 64;
+        float riduci = Math.min(1f, posto / mis[tipo][0]);
+        pw = mis[tipo][0]; ph = mis[tipo][1];
+        vista = new android.widget.ImageView(this);
+        vista.setContentDescription("Anteprima del widget");
+        vista.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        vista.setPadding(dp(12), dp(12), dp(12), dp(12));
+        android.graphics.drawable.GradientDrawable sf = new android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xFF27506B, 0xFF7A8FA6, 0xFFE4DED6});
+        sf.setCornerRadius(dp(16));
+        vista.setBackground(sf);
+        col.addView(vista, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(Math.round(ph * riduci) + 24)));
 
         col.addView(etichetta("Città"));
         sCitta = new Spinner(this);
@@ -128,6 +146,13 @@ public class WidgetConfig extends Activity {
             }
             public void onNothingSelected(AdapterView<?> a) { }
         });
+        AdapterView.OnItemSelectedListener scelta = new AdapterView.OnItemSelectedListener() {
+            public void onItemSelected(AdapterView<?> a, View v, int pos, long idd) { anteprima(); }
+            public void onNothingSelected(AdapterView<?> a) { }
+        };
+        sCitta.setOnItemSelectedListener(scelta);
+        sTesto.setOnItemSelectedListener(scelta);
+        cSveglia.setOnCheckedChangeListener((x, si) -> anteprima());
         testi();
 
         Button salva = new Button(this);
@@ -145,16 +170,36 @@ public class WidgetConfig extends Activity {
     private void testi() {
         tSfondo.setText("Sfondo: " + bSfondo.getProgress() + "%  (0 = completamente trasparente)");
         tCornice.setText("Cornice: " + bCornice.getProgress() + "%  (0 = nessuna)");
+        anteprima();
     }
 
-    private void salva() {
+    /* le scelte fatte finora nella schermata */
+    private Disegno.Op scelte() {
         Disegno.Op op = new Disegno.Op();
-        op.citta = citta.get(sCitta.getSelectedItemPosition()).id;
+        op.citta = citta.get(Math.max(0, sCitta.getSelectedItemPosition())).id;
         op.stile = sStile.getSelectedItemPosition();
         op.testo = sTesto.getSelectedItemPosition();
         op.sfondo = bSfondo.getProgress();
         op.cornice = bCornice.getProgress();
         op.sveglia = cSveglia.isChecked();
+        return op;
+    }
+
+    private void anteprima() {
+        if (vista == null || cSveglia == null) return;
+        Disegno.Op op = scelte();
+        final WidgetDati.Citta ct = citta.get(Math.max(0, sCitta.getSelectedItemPosition()));
+        org.json.JSONObject m = WidgetDati.inMemoria(this, ct);
+        if (m != null) { vista.setImageBitmap(Disegno.anteprima(this, tipo, op, ct, m, pw, ph)); return; }
+        vista.setImageBitmap(Disegno.messaggio(this, op, pw, ph, scaricate.contains(" " + ct.id + " ") ? "Dati non disponibili" : "Scarico le previsioni…"));
+        if (scaricate.contains(" " + ct.id + " ")) return;
+        scaricate += ct.id + " ";
+        final android.content.Context c = getApplicationContext();
+        new Thread(() -> { WidgetDati.meteo(c, ct, false); runOnUiThread(() -> { if (!isFinishing()) anteprima(); }); }).start();
+    }
+
+    private void salva() {
+        Disegno.Op op = scelte();
         WidgetDati.salvaOpzioni(this, id, op);
         final AppWidgetManager m = AppWidgetManager.getInstance(this);
         final int t = tipo, wid = id;

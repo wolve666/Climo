@@ -164,6 +164,14 @@ $('#pagine').addEventListener('scroll', () => {
     cielo();
   }
 }, {passive: true});
+/* la voce accesa in basso segue la parte di pagina che si sta guardando */
+function segnaSezione(){
+  const pag = $$('.pagina')[pagCorr], g = pag && $('#settimana', pag); if(!pag) return;
+  const r = g && g.getBoundingClientRect(), su = pag.getBoundingClientRect().top;
+  const sett = !!r && r.top - su < 120 && r.bottom - su > 120;
+  $$('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.azione === (sett ? 'settimana' : 'oggi')));
+}
+$('#pagine').addEventListener('scroll', segnaSezione, {passive: true, capture: true});
 $('#punti').addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return;
   $('#pagine').scrollTo({left: +b.dataset.k * $('#pagine').clientWidth, behavior: 'smooth'});
@@ -349,7 +357,6 @@ $('#home').addEventListener('click', e => {
     case 'oggi': if(pag) pag.scrollTo({top: 0, behavior: 'smooth'}); break;
     case 'settimana': { const g = pag && $('#settimana', pag); if(g) pag.scrollTo({top: g.offsetTop - 70, behavior: 'smooth'}); else toast('Accendi la scheda Prossimi giorni in Schede'); break; }
   }
-  if(b.closest('#tabbar') && ['oggi', 'settimana'].includes(b.dataset.azione)) $$('#tabbar button').forEach(x => x.classList.toggle('on', x === b));
 });
 $('#b-aggiorna').onclick = () => { Nav.back(); aggiorna(true); };
 
@@ -378,7 +385,7 @@ function disegnaOre(){
   const adesso = $('.adesso', lista); if(adesso) lista.scrollTop = adesso.offsetTop - lista.offsetTop - 8;
   $('#ore-prec').disabled = k <= min; $('#ore-succ').disabled = k === n - 1;
 }
-$('#ore-chiudi').innerHTML = ui('indietro'); $('#ore-prec').innerHTML = ui('indietro'); $('#ore-succ').innerHTML = ui('avanti');
+$('#ore-chiudi').innerHTML = ui('via'); $('#ore-prec').innerHTML = ui('indietro'); $('#ore-succ').innerHTML = ui('avanti');
 $('#ore-chiudi').onclick = () => Nav.back();
 $('#ore-prec').onclick = () => { OreGiorno.k--; disegnaOre(); };
 $('#ore-succ').onclick = () => { OreGiorno.k++; disegnaOre(); };
@@ -515,7 +522,7 @@ if(CAP.App) CAP.App.addListener('backButton', () => { if(Nav.stack.length) histo
 function sincronizzaWidget(){
   if(!NAT || !NAT.salvaCitta) return;
   const l = pagine().filter(p => p.lat != null).map(p => ({id: p.id, nome: p.nome, lat: p.lat, lon: p.lon}));
-  NAT.salvaCitta({citta: JSON.stringify(l)}).then(() => NAT.aggiornaWidget()).catch(() => {});
+  NAT.salvaCitta({citta: JSON.stringify(l), modello: cfg.modello}).then(() => NAT.aggiornaWidget()).catch(() => {});
 }
 function vaiA(k){
   pagCorr = k; const pg = $('#pagine');

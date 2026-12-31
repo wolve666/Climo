@@ -60,9 +60,9 @@ class Icone {
 
     static String desc(int code, boolean giorno) {
         switch (code) {
-            case 0: return giorno ? "Soleggiato" : "Sereno";
+            case 0: return "Sereno";
             case 1: return "Poco nuvoloso";
-            case 2: return "Nuvoloso";
+            case 2: return "Parzialmente nuvoloso";
             case 3: return "Coperto";
             case 45: case 48: return "Nebbia";
             case 51: case 53: case 55: return "Pioviggine";

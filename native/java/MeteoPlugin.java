@@ -24,6 +24,20 @@ import java.net.URL;
 @CapacitorPlugin(name = "Meteo")
 public class MeteoPlugin extends Plugin {
 
+    /* all'avvio: se l'aggiornamento scaricato è già installato, l'APK si cancella */
+    @Override
+    public void load() {
+        new Thread(() -> {
+            try {
+                File apk = new File(cartella(), "aggiornamento.apk");
+                if (!apk.exists()) return;
+                android.content.pm.PackageManager pm = getContext().getPackageManager();
+                android.content.pm.PackageInfo a = pm.getPackageArchiveInfo(apk.getPath(), 0), i = pm.getPackageInfo(getContext().getPackageName(), 0);
+                if (a == null || a.versionCode <= i.versionCode) apk.delete();
+            } catch (Exception ignored) { }
+        }).start();
+    }
+
     private File cartella() {
         File dir = new File(getContext().getCacheDir(), "aggiornamento");
         if (!dir.exists()) dir.mkdirs();
@@ -151,11 +165,12 @@ public class MeteoPlugin extends Plugin {
         call.resolve(r);
     }
 
-    /* elenco delle città per i widget: lo scrive l'app, lo leggono i widget */
+    /* elenco delle città e fonte delle previsioni per i widget: li scrive l'app, lo leggono i widget */
     @PluginMethod
     public void salvaCitta(PluginCall call) {
         String j = call.getString("citta", "[]");
-        getContext().getSharedPreferences(WidgetDati.PREF, android.content.Context.MODE_PRIVATE).edit().putString("citta", j).apply();
+        getContext().getSharedPreferences(WidgetDati.PREF, android.content.Context.MODE_PRIVATE).edit()
+            .putString("citta", j).putString("modello", call.getString("modello", "consenso")).apply();
         call.resolve();
     }
 

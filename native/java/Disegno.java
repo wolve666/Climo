@@ -37,6 +37,7 @@ class Disegno {
     private int code;
     private int oggi;        // indice di oggi nei dati giornalieri (se i dati sono di ieri sera, è 1)
     private boolean giorno;
+    private String vecchi = "";   // "agg. 09:15" se i dati hanno più di 2 ore
 
     /* rende il widget in un'immagine; w e h in dp */
     static Bitmap rendi(Context ctx, int tipo, Op op, WidgetDati.Citta ct, JSONObject m, float wdp, float hdp) {
@@ -52,6 +53,22 @@ class Disegno {
         d.c = cv; d.w = wdp; d.h = hdp; d.op = op; d.nome = ct == null ? "" : ct.nome;
         try { d.disegna(ctx, tipo, m); }
         catch (Exception e) { d.vuoto(); }
+        return bm;
+    }
+
+    /* come rendi, ma per l'anteprima nelle impostazioni: l'orario, che nel widget scrive Android, qui è disegnato */
+    static Bitmap anteprima(Context ctx, int tipo, Op op, WidgetDati.Citta ct, JSONObject m, float wdp, float hdp) {
+        Bitmap bm = rendi(ctx, tipo, op, ct, m, wdp, hdp);
+        if (tipo != OROLOGIO) return bm;
+        Canvas cv = new Canvas(bm);
+        cv.scale(bm.getWidth() / wdp, bm.getHeight() / hdp);
+        Disegno d = new Disegno();
+        d.c = cv; d.w = wdp; d.h = hdp; d.op = op;
+        d.colori(false, 0, false);
+        float s = scalaOrologio(wdp, hdp), x = wdp - 16 * s;
+        Date ora = new Date();
+        d.testo(new SimpleDateFormat("EEEE d MMMM", Locale.ITALIAN).format(ora), x, 19 * s, 14 * s, d.col, Paint.Align.RIGHT, false);
+        d.testo(new SimpleDateFormat("HH:mm", Locale.ITALIAN).format(ora), x, 75 * s, 56 * s, d.col, Paint.Align.RIGHT, true);
         return bm;
     }
 
@@ -183,6 +200,57 @@ class Disegno {
         return chiaro ? ColorUtils.blendARGB(col, 0xFF000000, 0.38f) : col;
     }
 
+    /* colori che devono leggersi anche su sfondo chiaro */
+    private int freddo() { return chiaroBg ? 0xFF2A6DAE : 0xFFBFE3FF; }
+    private int caldo() { return chiaroBg ? 0xFFA84E0A : 0xFFFFC98A; }
+
+    private float largo(String s, float size) {
+        p.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        p.setTextSize(size);
+        return p.measureText(s);
+    }
+
+    /* accorcia con i puntini il testo che non entra */
+    private String entro(String s, float size, float max) {
+        if (largo(s, size) <= max) return s;
+        while (s.length() > 1 && largo(s + "…", size) > max) s = s.substring(0, s.length() - 1);
+        return s.trim() + "…";
+    }
+
+    /* linea morbida in un pezzo solo: niente nodi tra un'ora e l'altra; prima di "fino" è attenuata */
+    private void curva(float[] x, float[] y, double[] t, float spessore, float fino) {
+        int n = x.length;
+        Path q = new Path();
+        q.moveTo(x[0], y[0]);
+        for (int i = 1; i < n; i++) {
+            float k = (x[i] - x[i - 1]) / 3;
+            float s0 = (y[i] - y[Math.max(0, i - 2)]) / 6, s1 = (y[Math.min(n - 1, i + 1)] - y[i - 1]) / 6;
+            q.cubicTo(x[i - 1] + k, y[i - 1] + s0, x[i] - k, y[i] - s1, x[i], y[i]);
+        }
+        java.util.List<Float> pos = new java.util.ArrayList<>();
+        java.util.List<Integer> tinte = new java.util.ArrayList<>();
+        float lung = x[n - 1] - x[0];
+        for (int i = 0; i < n; i++) {
+            int tinta = tc(t[i], chiaroBg);
+            if (i > 0 && x[i - 1] < fino && x[i] >= fino) {
+                float f = (fino - x[0]) / lung;
+                pos.add(f); tinte.add(ColorUtils.setAlphaComponent(tinta, 125));
+                pos.add(Math.min(1, f + 0.001f)); tinte.add(tinta);
+            }
+            float f = (x[i] - x[0]) / lung;
+            if (!pos.isEmpty() && f <= pos.get(pos.size() - 1)) continue;
+            pos.add(f); tinte.add(x[i] < fino ? ColorUtils.setAlphaComponent(tinta, 125) : tinta);
+        }
+        int[] cc = new int[pos.size()]; float[] pp = new float[pos.size()];
+        for (int i = 0; i < cc.length; i++) { cc[i] = tinte.get(i); pp[i] = pos.get(i); }
+        p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth(spessore);
+        p.setColor(0xFFFFFFFF);
+        p.setShader(new LinearGradient(x[0], 0, x[n - 1], 0, cc, pp, Shader.TileMode.CLAMP));
+        c.drawPath(q, p);
+        p.setShader(null);
+        p.setStyle(Paint.Style.FILL);
+    }
+
     private static String g(double t) { return Math.round(t) + "°"; }
 
     private static String oraDa(String t) { return t.substring(11, 16); }
@@ -218,6 +286,11 @@ class Disegno {
         JSONArray ht = H.getJSONArray("time"), dt = D.getJSONArray("time");
         hi = 0;
         for (int i = 0; i < ht.length(); i++) if (ht.getString(i).substring(0, 13).compareTo(t.substring(0, 13)) >= 0) { hi = i; break; }
+        long tDati = m.optLong("_t", 0), eta = System.currentTimeMillis() - tDati;
+        if (tDati > 0 && eta > 2 * 3600000L) {
+            Calendar x = Calendar.getInstance(); int gOggi = x.get(Calendar.DAY_OF_YEAR); x.setTimeInMillis(tDati);
+            vecchi = "agg. " + (x.get(Calendar.DAY_OF_YEAR) == gOggi ? new SimpleDateFormat("HH:mm", Locale.ITALIAN) : new SimpleDateFormat("d MMM", Locale.ITALIAN)).format(new Date(tDati));
+        }
         oggi = 0;
         for (int i = 0; i < dt.length(); i++) if (dt.getString(i).equals(t.substring(0, 10))) { oggi = i; break; }
     }
@@ -244,13 +317,16 @@ class Disegno {
         if (Icone.chiave(code, raf) == Icone.SERENO) Icone.disegna(c, code, giorno, raf, 28 * s, 22 * s, 140 * s, chiaroBg);
         else Icone.disegna(c, code, giorno, raf, 44 * s, 54 * s, 120 * s, chiaroBg);
         Icone.forme = null;
-        testo(nome, w - 12 * s, h - 11 * s, 11 * s, col2, Paint.Align.RIGHT, false);
         String tg = g(cur.getDouble("temperature_2m"));
         testo(tg, 50 * s, 78 * s, 48 * s, col, Paint.Align.LEFT, true);
         tinta(fs, tg, 50 * s, 78 * s, 48 * s, true);
         testo(Icone.desc(code, giorno, raf), 14 * s, h - 28 * s, 12 * s, col, Paint.Align.LEFT, false);
-        testo("↑" + g(D.getJSONArray("temperature_2m_max").getDouble(oggi)) + "  ↓" + g(D.getJSONArray("temperature_2m_min").getDouble(oggi)),
-            14 * s, h - 11 * s, 12 * s, col2, Paint.Align.LEFT, false);
+        String mm = "↑" + g(D.getJSONArray("temperature_2m_max").getDouble(oggi)) + "  ↓" + g(D.getJSONArray("temperature_2m_min").getDouble(oggi));
+        testo(mm, 14 * s, h - 11 * s, 12 * s, col2, Paint.Align.LEFT, false);
+        /* il nome sta accanto a minima e massima se entra, altrimenti ha una riga sua */
+        if (largo(mm, 12 * s) + largo(nome, 11 * s) + 36 * s <= w) testo(nome, w - 12 * s, h - 11 * s, 11 * s, col2, Paint.Align.RIGHT, false);
+        else testo(entro(nome, 11 * s, w - 26 * s), 14 * s, h - 44 * s, 11 * s, col2, Paint.Align.LEFT, false);
+        if (!vecchi.isEmpty()) testo(vecchi, w - 12 * s, 17 * s, 10 * s, col2, Paint.Align.RIGHT, false);
     }
 
     private void ore() throws Exception {
@@ -259,8 +335,25 @@ class Disegno {
         JSONArray K = H.getJSONArray("weather_code"), Dd = H.getJSONArray("is_day"), ht = H.getJSONArray("time");
         int n = Math.min(24, T.length() - hi);
         if (n < 6) throw new Exception("poche ore");
-        testo(nome, 14 * s, 20 * s, 12 * s, col2, Paint.Align.LEFT, false);
-        testo("Prossime 24 ore", w - 14 * s, 20 * s, 12 * s, col2, Paint.Align.RIGHT, false);
+        /* widget basso, una casella: niente curva, solo ora, icona e gradi in grande */
+        if (h < 110) {
+            s = Math.min(w / 340f, h / 84f);
+            int quante = Math.max(4, Math.min(8, (int) (w / 42f))), passo = Math.max(1, Math.min(3, (n - 1) / (quante - 1)));
+            float cella = (w - 16 * s) / quante;
+            c.save();
+            c.translate(0, (h - 84 * s) / 2);
+            for (int i = 0; i < quante && i * passo < n; i++) {
+                int k = hi + i * passo;
+                float x = 8 * s + cella * (i + 0.5f);
+                testo(i == 0 ? "Ora" : ht.getString(k).substring(11, 13), x, 21 * s, 13 * s, col2, Paint.Align.CENTER, false);
+                Icone.disegna(c, K.getInt(k), Dd.getInt(k) == 1, x, 42 * s, 31 * s, chiaroBg);
+                testo(g(T.getDouble(k)), x, 76 * s, 16 * s, col, Paint.Align.CENTER, false);
+            }
+            c.restore();
+            return;
+        }
+        testo(entro(nome, 12 * s, w * 0.55f), 14 * s, 20 * s, 12 * s, col2, Paint.Align.LEFT, false);
+        testo(!vecchi.isEmpty() ? vecchi : "Prossime 24 ore", w - 14 * s, 20 * s, 12 * s, col2, Paint.Align.RIGHT, false);
         float x0 = 20 * s, x1 = w - 20 * s, yt = 66 * s, yb = h - 28 * s;
         double mn = 1e9, mx = -1e9;
         for (int i = 0; i < n; i++) { double v = T.getDouble(hi + i); mn = Math.min(mn, v); mx = Math.max(mx, v); }
@@ -274,15 +367,13 @@ class Disegno {
                 c.drawRoundRect(new RectF(x - 3 * s, h - 20 * s - bh, x + 3 * s, h - 20 * s), 2 * s, 2 * s, p);
             }
         }
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(3.2f * s); p.setStrokeCap(Paint.Cap.ROUND); p.setShader(null);
-        float px = 0, py = 0;
+        float[] cx = new float[n], cy = new float[n]; double[] ct = new double[n];
         for (int i = 0; i < n; i++) {
-            float x = x0 + i * (x1 - x0) / (n - 1);
-            float y = (float) (yb - (T.getDouble(hi + i) - mn) / (mx - mn) * (yb - yt));
-            if (i > 0) { p.setColor(tc(T.getDouble(hi + i), chiaroBg)); c.drawLine(px, py, x, y, p); }
-            px = x; py = y;
+            ct[i] = T.getDouble(hi + i);
+            cx[i] = x0 + i * (x1 - x0) / (n - 1);
+            cy[i] = (float) (yb - (ct[i] - mn) / (mx - mn) * (yb - yt));
         }
-        p.setStyle(Paint.Style.FILL);
+        curva(cx, cy, ct, 3.2f * s, x0);
         for (int i = 0; i < n; i += 3) {
             float x = x0 + i * (x1 - x0) / (n - 1);
             float y = (float) (yb - (T.getDouble(hi + i) - mn) / (mx - mn) * (yb - yt));
@@ -298,20 +389,22 @@ class Disegno {
         float s = Math.min(w / 340f, 1.4f);
         JSONArray dt = D.getJSONArray("time"), mn = D.getJSONArray("temperature_2m_min"), mx = D.getJSONArray("temperature_2m_max");
         JSONArray cd = D.getJSONArray("weather_code"), pp = D.getJSONArray("precipitation_probability_max");
-        int n = Math.max(3, Math.min(dt.length(), (int) ((h - 40 * s) / (31 * s))));
+        /* si parte da oggi: con dati scaricati ieri il primo giorno in elenco è già passato */
+        int n = Math.min(dt.length() - oggi, Math.max(3, (int) ((h - 40 * s) / (31 * s))));
         float rh = (h - 38 * s) / n;
         double gmin = 1e9, gmax = -1e9;
-        for (int i = 0; i < n; i++) { gmin = Math.min(gmin, mn.getDouble(i)); gmax = Math.max(gmax, mx.getDouble(i)); }
+        for (int i = 0; i < n; i++) { gmin = Math.min(gmin, mn.getDouble(oggi + i)); gmax = Math.max(gmax, mx.getDouble(oggi + i)); }
         if (gmax - gmin < 4) gmax = gmin + 4;
-        testo(nome, 14 * s, 22 * s, 12 * s, col2, Paint.Align.LEFT, false);
-        testo("Prossimi giorni", w - 14 * s, 22 * s, 12 * s, col2, Paint.Align.RIGHT, false);
+        testo(entro(nome, 12 * s, w * 0.55f), 14 * s, 22 * s, 12 * s, col2, Paint.Align.LEFT, false);
+        testo(!vecchi.isEmpty() ? vecchi : "Prossimi giorni", w - 14 * s, 22 * s, 12 * s, col2, Paint.Align.RIGHT, false);
         float bx0 = w * 0.47f, bx1 = w - 52 * s;
-        for (int i = 0; i < n; i++) {
-            float cy = 34 * s + rh * i + rh / 2;
-            testo(i == 0 ? "Oggi" : nomeGiorno(dt.getString(i)), 14 * s, cy + 5 * s, 14 * s, col, Paint.Align.LEFT, false);
+        for (int r = 0; r < n; r++) {
+            int i = oggi + r;
+            float cy = 34 * s + rh * r + rh / 2;
+            testo(r == 0 ? "Oggi" : nomeGiorno(dt.getString(i)), 14 * s, cy + 5 * s, 14 * s, col, Paint.Align.LEFT, false);
             Icone.disegna(c, cd.getInt(i), true, 74 * s, cy, 26 * s, chiaroBg);
             int pr = pp.optInt(i, 0);
-            if (pr >= 20) testo(pr + "%", 100 * s, cy + 4 * s, 11 * s, 0xFF7CB9F2, Paint.Align.LEFT, false);
+            if (pr >= 20) testo(pr + "%", 100 * s, cy + 4 * s, 11 * s, chiaroBg ? 0xFF2A6DAE : 0xFF7CB9F2, Paint.Align.LEFT, false);
             testo(g(mn.getDouble(i)), bx0 - 6 * s, cy + 4 * s, 12 * s, col2, Paint.Align.RIGHT, false);
             float a = (float) (bx0 + (mn.getDouble(i) - gmin) / (gmax - gmin) * (bx1 - bx0));
             float b = (float) (bx0 + (mx.getDouble(i) - gmin) / (gmax - gmin) * (bx1 - bx0));
@@ -343,7 +436,7 @@ class Disegno {
         String tg = g(cur.getDouble("temperature_2m"));
         testo(tg, 56 * s, 66 * s, 56 * s, col, Paint.Align.LEFT, true);
         tinta(fs, tg, 56 * s, 66 * s, 56 * s, true);
-        String ds = Icone.desc(code, giorno, raf);
+        String ds = Icone.desc(code, giorno, raf).replace("Parzialmente", "Parz.");   // accanto c'è l'orario
         testo(ds, 60 * s, 84 * s, 13 * s, col, Paint.Align.LEFT, false);
         tinta(fs, ds, 60 * s, 84 * s, 13 * s, false);
         if (op.sveglia) {
@@ -359,32 +452,30 @@ class Disegno {
         }
         // livello 2: la giornata
         float y0 = 96 * s, x0 = 14 * s, x1 = w - 14 * s;
-        float lineY = h - 24 * s, top = y0 + 16 * s, bot = lineY - 8 * s;
+        int primaPioggia = -1;
+        for (int i = (int) Math.max(0, Math.ceil(nowH - 1)); i < 24 && oggi * 24 + i < P.length() && primaPioggia < 0; i++)
+            if (P.optInt(oggi * 24 + i, 0) >= 50) primaPioggia = i;
+        String pioggia = primaPioggia < 0 ? "" : primaPioggia <= nowH ? "Pioggia in corso" : String.format(Locale.ITALIAN, "Pioggia dalle %d", primaPioggia);
+        if (!vecchi.isEmpty()) pioggia = pioggia.isEmpty() ? vecchi : pioggia + " · " + vecchi;
+        /* con la scritta della pioggia la curva parte un po' più in basso, per lasciarle posto */
+        float lineY = h - 24 * s, top = y0 + (pioggia.isEmpty() ? 16 : 21) * s, bot = lineY - 8 * s;
         double lo = mn.getDouble(oggi), hiT = mx.getDouble(oggi);
         if (hiT - lo < 3) { hiT += 1.5; lo -= 1.5; }
         double[] tt = new double[24];
         for (int i = 0; i < 24 && oggi * 24 + i < T.length(); i++) tt[i] = T.getDouble(oggi * 24 + i);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth(3.6f * s);
-        float px = 0, py = 0;
-        float[] ys = new float[24];
+        float[] ys = new float[24], xs = new float[24];
         for (int i = 0; i < 24; i++) {
-            float x = x0 + i * (x1 - x0) / 23f;
+            xs[i] = x0 + i * (x1 - x0) / 23f;
             ys[i] = (float) (bot - (tt[i] - lo) / (hiT - lo) * (bot - top));
-            if (i > 0) {
-                p.setColor(ColorUtils.setAlphaComponent(tc((tt[i] + tt[i - 1]) / 2, chiaroBg), i < nowH ? 125 : 255));
-                c.drawLine(px, py, x, ys[i], p);
-            }
-            px = x; py = ys[i];
         }
-        p.setStyle(Paint.Style.FILL);
+        curva(xs, ys, tt, 3.6f * s, x0 + Math.min(23f, nowH) / 23f * (x1 - x0));
         // gocce nelle ore di pioggia
-        int gocce = 0; int primaPioggia = -1;
+        int gocce = 0;
         for (int i = 0; i < 24 && oggi * 24 + i < P.length(); i++) {
             if (P.optInt(oggi * 24 + i, 0) >= 50) {
-                if (primaPioggia < 0 && i + 1 > nowH - 1) primaPioggia = i;
                 if (gocce < 8 && i >= nowH - 1) {
-                    float x = x0 + i * (x1 - x0) / 23f, y = ys[i] - 13 * s;
-                    p.setColor(0xFFBFE3FF);
+                    float x = x0 + i * (x1 - x0) / 23f, y = ys[i] - 9 * s;
+                    p.setColor(freddo());
                     Path d = new Path();
                     d.moveTo(x, y - 5 * s);
                     d.cubicTo(x + 3 * s, y - 1 * s, x + 3.2f * s, y + 0.5f * s, x, y + 1.5f * s);
@@ -394,8 +485,7 @@ class Disegno {
                 }
             }
         }
-        if (primaPioggia >= 0) testo(primaPioggia <= nowH && nowH - primaPioggia < 1.2f ? "Pioggia in corso" : String.format(Locale.ITALIAN, "Pioggia dalle %d", primaPioggia),
-            x1, y0 + 8 * s, 12 * s, col, Paint.Align.RIGHT, false);
+        if (!pioggia.isEmpty()) testo(pioggia, x1, y0 + 3 * s, 12 * s, col, Paint.Align.RIGHT, false);
         // la linea con alba e tramonto
         p.setColor(ColorUtils.setAlphaComponent(col, 110)); p.setStrokeWidth(1.2f);
         p.setStyle(Paint.Style.STROKE);
@@ -410,18 +500,19 @@ class Disegno {
             testo(oraDa(t), x, h - 8 * s, 11 * s, col, Paint.Align.CENTER, false);
         }
         // minima e massima sotto la linea, ai due capi
-        testo("↓" + g(mn.getDouble(oggi)), x0, h - 8 * s, 13 * s, 0xFFBFE3FF, Paint.Align.LEFT, false);
-        testo("↑" + g(mx.getDouble(oggi)), x1, h - 8 * s, 13 * s, 0xFFFFC98A, Paint.Align.RIGHT, false);
+        testo("↓" + g(mn.getDouble(oggi)), x0, h - 8 * s, 13 * s, freddo(), Paint.Align.LEFT, false);
+        testo("↑" + g(mx.getDouble(oggi)), x1, h - 8 * s, 13 * s, caldo(), Paint.Align.RIGHT, false);
         // il puntino dell'ora attuale
         /* stessa scala della curva: l'ora i sta a i/23 della larghezza */
         float hn = Math.min(23f, nowH);
         float xn = x0 + hn / 23f * (x1 - x0);
         int i0 = Math.min(22, (int) hn);
         float yn = ys[i0] + (ys[i0 + 1] - ys[i0]) * (hn - i0);
-        p.setColor(ColorUtils.setAlphaComponent(0xFFFFFFFF, 80));
+        p.setColor(ColorUtils.setAlphaComponent(col, 80));
         c.drawCircle(xn, yn, 10f * s, p);
-        p.setColor(0xFFFFFFFF);
+        p.setColor(col);
         c.drawCircle(xn, yn, 6f * s, p);
-        testo("Ora", xn, yn - 15 * s, 11 * s, col, Paint.Align.CENTER, false);
+        /* "Ora" solo se non finisce sulla scritta della pioggia */
+        if (pioggia.isEmpty() || xn + 14 * s < x1 - largo(pioggia, 12 * s) || yn - 25 * s > y0 + 5 * s) testo("Ora", xn, yn - 15 * s, 11 * s, col, Paint.Align.CENTER, false);
     }
 }

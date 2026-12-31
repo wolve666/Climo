@@ -63,38 +63,84 @@ class WidgetDati {
         } catch (Exception e) { }
     }
 
-    /* previsioni di una città: dalla memoria se recenti, altrimenti scaricate (da chiamare fuori dal thread principale) */
-    static JSONObject meteo(Context c, Citta ct, boolean forza) {
+    /* previsione già in memoria, senza scaricare nulla (per l'anteprima); "_t" è l'ora in cui è stata scaricata */
+    static JSONObject inMemoria(Context c, Citta ct) {
         SharedPreferences p = pref(c);
-        String chiave = "d_" + ct.id;
-        long t = p.getLong("t_" + ct.id, 0);
-        String vecchio = p.getString(chiave, null);
-        if (!forza && vecchio != null && System.currentTimeMillis() - t < 20 * 60 * 1000) {
-            try { return new JSONObject(vecchio); } catch (Exception e) { }
-        }
-        HttpURLConnection h = null;
+        try { return new JSONObject(p.getString("d_" + ct.id, "")).put("_t", p.getLong("t_" + ct.id, 0)); }
+        catch (Exception e) { return null; }
+    }
+
+    private static JSONObject scarica(String u, int attesa) throws Exception {
+        HttpURLConnection h = (HttpURLConnection) new URL(u).openConnection();
         try {
-            String u = String.format(Locale.US, "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&timezone=auto"
+            h.setConnectTimeout(attesa);
+            h.setReadTimeout(attesa);
+            if (h.getResponseCode() != 200) throw new Exception("risposta");
+            StringBuilder sb = new StringBuilder(); String riga;
+            try (BufferedReader r = new BufferedReader(new InputStreamReader(h.getInputStream(), "UTF-8"))) {
+                while ((riga = r.readLine()) != null) sb.append(riga);
+            }
+            return new JSONObject(sb.toString());
+        } finally { h.disconnect(); }
+    }
+
+    /* dato di contorno (modelli, scenari): si riscarica di rado per non pesare su rete e batteria;
+       se la rete manca vale quello vecchio, fino a 12 ore */
+    private static JSONObject contorno(SharedPreferences p, String chiave, String u, long minuti, boolean scenari) {
+        long eta = System.currentTimeMillis() - p.getLong(chiave + "_t", 0);
+        String s = p.getString(chiave, null);
+        try {
+            if (s != null && eta < minuti * 60000L) return new JSONObject(s);
+            JSONObject o = scarica(u, 9000);
+            if (scenari) o = WidgetConsenso.probabilita(o);
+            p.edit().putString(chiave, o.toString()).putLong(chiave + "_t", System.currentTimeMillis()).apply();
+            return o;
+        } catch (Throwable e) {
+            try { return s != null && eta < 12 * 3600000L ? new JSONObject(s) : null; } catch (Exception e2) { return null; }
+        }
+    }
+
+    /* previsioni di una città: dalla memoria se recenti, altrimenti scaricate (da chiamare fuori dal thread principale).
+       Una alla volta: più widget della stessa città usano lo stesso scaricamento */
+    static synchronized JSONObject meteo(Context c, Citta ct, boolean forza) {
+        final SharedPreferences p = pref(c);
+        final String modello = p.getString("modello", "consenso");
+        long eta = System.currentTimeMillis() - p.getLong("t_" + ct.id, 0);
+        JSONObject vecchio = inMemoria(c, ct);
+        boolean stesso = modello.equals(p.getString("k_" + ct.id, "")) && String.format(Locale.US, "%.2f,%.2f", ct.lat, ct.lon).equals(p.getString("l_" + ct.id, ""));
+        if (vecchio != null && stesso && eta >= 0 && eta < (forza ? 1 : 20) * 60000L) return vecchio;
+        try {
+            final String q = String.format(Locale.US, "latitude=%.4f&longitude=%.4f&timezone=auto", ct.lat, ct.lon);
+            final String chi = ct.id + String.format(Locale.US, "_%.2f_%.2f", ct.lat, ct.lon).hashCode();
+            final JSONObject[] extra = new JSONObject[2];
+            final long fm = forza ? 10 : 60, fs = forza ? 60 : 180;
+            Thread a = null, b = null;
+            if (modello.equals("consenso")) {
+                a = new Thread(() -> extra[0] = contorno(p, "m_" + chi, WidgetConsenso.urlModelli(q), fm, false));
+                b = new Thread(() -> extra[1] = contorno(p, "s_" + chi, WidgetConsenso.urlScenari(q), fs, true));
+            } else if (modello.equals("italia")) {
+                a = new Thread(() -> { try { extra[0] = scarica(WidgetConsenso.urlItalia(q), 9000); } catch (Exception e) { } });
+            }
+            if (a != null) a.start();
+            if (b != null) b.start();
+            JSONObject o = scarica("https://api.open-meteo.com/v1/forecast?" + q
                 + "&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_gusts_10m"
                 + "&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,is_day"
                 + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset"
-                + "&minutely_15=precipitation&forecast_minutely_15=4&forecast_days=7&wind_speed_unit=kmh", ct.lat, ct.lon);
-            h = (HttpURLConnection) new URL(u).openConnection();
-            h.setConnectTimeout(12000);
-            h.setReadTimeout(15000);
-            if (h.getResponseCode() != 200) throw new Exception("risposta");
-            BufferedReader r = new BufferedReader(new InputStreamReader(h.getInputStream(), "UTF-8"));
-            StringBuilder sb = new StringBuilder(); String riga;
-            while ((riga = r.readLine()) != null) sb.append(riga);
-            r.close();
-            JSONObject o = new JSONObject(sb.toString());
-            p.edit().putString(chiave, sb.toString()).putLong("t_" + ct.id, System.currentTimeMillis()).apply();
-            return o;
+                + "&minutely_15=precipitation&forecast_minutely_15=4&forecast_days=7&wind_speed_unit=kmh", 12000);
+            if (a != null) a.join(12000);
+            if (b != null) b.join(6000);
+            JSONObject prima = new JSONObject(o.toString());
+            try {
+                if (modello.equals("consenso")) WidgetConsenso.applica(o, extra[0], extra[1]);
+                else if (modello.equals("italia")) WidgetConsenso.unisci(o, extra[0]);
+            } catch (Throwable e) { o = prima; }   // meglio la previsione di base che un widget vuoto
+            long ora = System.currentTimeMillis();
+            p.edit().putString("d_" + ct.id, o.toString()).putLong("t_" + ct.id, ora).putString("k_" + ct.id, modello)
+                .putString("l_" + ct.id, String.format(Locale.US, "%.2f,%.2f", ct.lat, ct.lon)).apply();
+            return o.put("_t", ora);
         } catch (Exception e) {
-            try { if (vecchio != null) return new JSONObject(vecchio); } catch (Exception e2) { }
-            return null;
-        } finally {
-            if (h != null) h.disconnect();
+            return vecchio;
         }
     }
 }

@@ -271,7 +271,7 @@ body.carica .tb[data-azione=agg] svg{animation:gira .9s linear infinite}
 .card.allerta,.card.allerta.w,.card.allerta.d{flex-direction:row;border:.5px solid var(--card-bd);background:var(--card-bg)}
 .card.allerta>div:last-child{text-align:left;min-width:0}
 .hero .desc{font-size:1.45rem}
-.testa span:last-child{font-family:Inter,sans-serif;font-size:.9rem;color:var(--fg2)}
+.testa span+span{font-family:Inter,sans-serif;font-size:.9rem;color:var(--fg2)}
 
 /* ================= 0.5: schede spostabili, settimana in lista ================= */
 #home{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -369,3 +369,50 @@ body.sposto .mod:not(.sollevata){opacity:.75}
 
 .pagina{overflow-x:hidden}
 .voce.avviso small{color:var(--dang)}
+
+
+/* ================= ritocchi grafici ================= */
+:root{--pioggia-t:#2A6DAE;--spento:#7F8898}
+[data-theme=dark]{--pioggia-t:var(--pioggia);--spento:rgba(255,255,255,.34)}
+/* grado della temperatura grande */
+.hero .temp{display:flex;align-items:flex-start;font-variant-numeric:lining-nums}
+.hero .gradi{font-family:Inter,sans-serif;font-weight:200;font-size:.62em;line-height:1;letter-spacing:0;margin-left:.04em}
+[data-theme=dark] .hero .gradi{font-size:1em;line-height:inherit;margin-left:0}
+/* contrasto */
+.gp,.op,.giorno .pp{color:var(--pioggia-t)}.curva .tp{fill:var(--pioggia-t)}
+[data-theme=light] .aff3{color:#1B6E45}[data-theme=light] .aff2{color:#7A5200}[data-theme=light] .aff1{color:#A3322A}
+.sw input,.lista input[type=checkbox]{background:var(--spento)}
+[data-theme=light] .passati{color:var(--acc-fg)}
+[data-theme=light] #tabbar{background:#fff}
+/* zone di tocco */
+.testa .passati{display:inline-flex;align-items:center;min-height:44px;min-width:56px;justify-content:flex-end;margin:-.8rem 0;padding:0 .2rem}
+#punti{gap:0;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom))}
+#punti button,#punti button.on{width:30px;height:30px;background:none;opacity:1;display:grid;place-items:center}
+#punti button::after{content:"";width:6px;height:6px;border-radius:3px;background:var(--fg);opacity:.25}
+#punti button.on::after{width:16px;opacity:.85}
+/* titoli delle schede: uno stile solo per tema */
+[data-theme=light] .lab,[data-theme=light] .testa{font-family:var(--serif);font-size:1.05rem;letter-spacing:0;text-transform:none;color:var(--fg)}
+[data-theme=light] .lab{gap:.45rem}
+[data-theme=light] .lab svg,[data-theme=light] .testa svg{width:18px;height:18px;stroke-width:1.4}
+[data-theme=dark] .lab{opacity:1;color:var(--fg2);font-size:.66rem;gap:.45rem}
+[data-theme=dark] .lab svg{width:14px;height:14px;stroke-width:1.4}
+[data-theme=dark] .testa span+span{text-transform:none;letter-spacing:0}
+[data-theme=dark] .hero .citta{display:none}
+/* voto dei modelli: elenco a richiesta */
+.mdett summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:.85rem;color:var(--acc-fg);cursor:pointer;list-style:none}
+.mdett summary::-webkit-details-marker{display:none}
+.mdett summary svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;transition:transform .2s}
+.mdett[open] summary svg{transform:rotate(180deg)}
+.voto+.voto{margin-top:.2rem}
+/* descrizioni intere nell'elenco delle schede */
+#schede-lista li .n small{white-space:normal}
+.testa .tocca .passati{font-size:.9rem}
+
+/* bussola del vento: lettere fuori dall'anello, centrate sul proprio asse */
+.bussola .tacche path{stroke:var(--fg2);stroke-width:.8;stroke-linecap:round;opacity:.45}
+.bussola .tacche .forte{stroke-width:1.2;opacity:.9}
+.bussola .punti text{opacity:1;fill:var(--fg2);font-size:8px;font-weight:500;dominant-baseline:central}
+.bussola .punti .nord{fill:var(--fg)}
+.bussola .ago{fill:var(--acc)}
+.bussola .vv{font-size:19px;font-weight:300;dominant-baseline:central}
+.bussola .vu{fill:var(--fg2);font-size:6.5px;text-anchor:middle;dominant-baseline:central}

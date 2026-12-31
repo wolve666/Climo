@@ -137,7 +137,7 @@ const SCHEDE = {
     disegna({fc, det, nome}){
       const c = fc.current, d = fc.daily, w = wmo(c.weather_code), notte = !c.is_day;
       return `<div class="hero largo h-${notte ? 'notte' : w[1]}">
-        <div class="hero-testo"><div class="temp">${gr(c.temperature_2m)}</div>
+        <div class="hero-testo"><div class="temp">${gr(c.temperature_2m).slice(0, -1)}<span class="gradi">°</span></div>
         <div class="citta">${esc(nome)}</div>
         <div class="desc">${w[0]}</div>
         <div class="frase-cielo">${fraseCielo(w[1], notte)} ${gr(d.temperature_2m_min[0])} / ${gr(d.temperature_2m_max[0])}</div>
@@ -157,19 +157,19 @@ const SCHEDE = {
   oreschede: {
     nome: 'Ora per ora', desc: 'Le prossime 24 ore in colonne: icona, temperatura, pioggia',
     disegna({fc, i}){
-      const h = fc.hourly, d = fc.daily; let x = '';
+      const h = fc.hourly, T = h.temperature_2m.slice(i, i + 24); let x = '';
       for(let k = i; k < Math.min(i + 24, h.time.length); k++){
         const p = h.precipitation_probability[k] || 0;
         x += `<div class="ora${k === i ? ' ora-ora' : ''}"><span>${k === i ? 'Ora' : ora(h.time[k])}</span>${IC(h.weather_code[k], !h.is_day[k])}<b>${gr(h.temperature_2m[k])}</b><small><svg viewBox="0 0 24 24">${LAB.goccia}</svg>${p}%</small></div>`;
       }
-      return `<div class="card largo ore-card"><div class="testa"><span><svg viewBox="0 0 24 24">${LAB.orologio}</svg>Oggi</span><span>${gr(d.temperature_2m_min[0])} / ${gr(d.temperature_2m_max[0])}</span></div><div class="ore">${x}</div></div>`;
+      return `<div class="card largo ore-card"><div class="testa"><span><svg viewBox="0 0 24 24">${LAB.orologio}</svg>Prossime 24 ore</span><span>${gr(Math.min(...T))} / ${gr(Math.max(...T))}</span></div><div class="ore">${x}</div></div>`;
     }
   },
   domani: {
     nome: 'Domani', desc: 'Il tempo di domani in breve',
     disegna({fc}){
       const d = fc.daily, w = wmo(d.weather_code[1]), p = d.precipitation_probability_max[1];
-      return `<div class="card largo domani"><div><div class="lab">Domani</div><div class="desc-s">${w[0]}</div>
+      return `<div class="card largo domani"><div><div class="lab"><svg viewBox="0 0 24 24">${LAB.cal}</svg>Domani</div><div class="desc-s">${w[0]}</div>
         <div class="mm2">${gr(d.temperature_2m_min[1])} / ${gr(d.temperature_2m_max[1])}${p >= 20 ? ` · pioggia ${p}%` : ''}</div></div>${IC(w[2], false)}</div>`;
     }
   },
@@ -247,7 +247,7 @@ const SCHEDE = {
       const blocco = k => { const a = d.accordo[k]; if(!a) return '';
         return `<div class="voto"><div class="voto-t"><b>${k ? 'Domani' : 'Oggi'}: ${wmo(d.weather_code[k])[0].toLowerCase()}</b>${affid(a)}</div>
           <div class="barra-acc"><i style="width:${Math.round(a.a * 100)}%"></i></div><div class="sm">${a.si} modelli su ${a.su} · ${parolaAff(a)}</div>
-          ${a.modelli.map(m => `<div class="mriga"><span>${esc(m.n)}${m.ia ? ' <em class="ia">IA</em>' : ''}</span>${IC(m.c, false)}<span class="mt">${m.min != null ? gr(m.min) : '–'} / ${m.max != null ? gr(m.max) : '–'}</span></div>`).join('')}</div>`; };
+          <details class="mdett"><summary>Cosa dice ogni modello<svg viewBox="0 0 24 24">${UI.giu}</svg></summary>${a.modelli.map(m => `<div class="mriga"><span>${esc(m.n)}${m.ia ? ' <em class="ia">IA</em>' : ''}</span>${IC(m.c, false)}<span class="mt">${m.min != null ? gr(m.min) : '–'} / ${m.max != null ? gr(m.max) : '–'}</span></div>`).join('')}</details></div>`; };
       return `<div class="card largo modelli-card"><div class="testa"><span><svg viewBox="0 0 24 24">${LAB.breve}</svg>Voto dei modelli</span></div>${blocco(0)}${blocco(1)}</div>`;
     }
   },
@@ -270,11 +270,14 @@ const SCHEDE = {
     disegna({fc}){
       const c = fc.current, g = c.wind_direction_10m, v = c.wind_speed_10m;
       const forza = v < 2 ? 'Calma' : v < 12 ? 'Brezza leggera' : v < 29 ? 'Brezza' : v < 39 ? 'Vento teso' : v < 62 ? 'Vento forte' : 'Burrasca';
-      return scheda('Vento', 'vento', `<svg viewBox="0 0 100 70" width="100%" class="bussola"><circle cx="50" cy="35" r="30" fill="none" style="stroke:var(--traccia)"/>
-        <g class="punti"><text x="50" y="12">N</text><text x="87" y="38">E</text><text x="50" y="65">S</text><text x="13" y="38">O</text></g>
-        <g transform="rotate(${g + 180} 50 35)"><path d="M50 8l5 14h-10z" style="fill:var(--accento)"/><path d="M50 22v30" style="stroke:var(--accento)" stroke-width="2"/></g>
-        <circle cx="50" cy="35" r="11" style="fill:var(--centro)"/><text x="50" y="39" class="vv">${vv(v)}</text></svg>
-        <div class="sm"><b>${forza}</b>. ${vu()} da ${puntoCard(g)}, raffiche ${vv(c.wind_gusts_10m)}.</div>`);
+      /* tacche ogni 15 gradi, le lettere stanno fuori dall'anello */
+      let tacche = '';
+      for(let k = 0; k < 24; k++) tacche += `<path d="M60 14v${k % 6 ? 3 : 5}" transform="rotate(${k * 15} 60 44)"${k % 6 ? '' : ' class="forte"'}/>`;
+      return scheda('Vento', 'vento', `<svg viewBox="0 0 120 88" width="100%" class="bussola"><g class="tacche">${tacche}</g>
+        <g class="punti"><text x="60" y="7" class="nord">N</text><text x="98" y="44">E</text><text x="60" y="81">S</text><text x="22" y="44">O</text></g>
+        <g transform="rotate(${g + 180} 60 44)" class="ago"><path d="M60 13l4.6 10.5L60 21.6l-4.6 1.9z"/><circle cx="60" cy="71" r="2.2"/></g>
+        <text x="60" y="42" class="vv">${vv(v)}</text><text x="60" y="54" class="vu">${vu()}</text></svg>
+        <div class="sm"><b>${forza}</b> da ${puntoCard(g)}, raffiche fino a ${vv(c.wind_gusts_10m)} ${vu()}.</div>`);
     }
   },
   sole: {
